@@ -22,6 +22,12 @@ The catalogue holds one entry per part number. List prices are stored in whole e
 
 Passwords are hashed with Node’s asynchronous scrypt and a fresh 16-byte random salt per password. The stored value includes a version, the salt and the hash. An unknown username and a wrong password both run scrypt and return the same error. A successful check returns only the account ID to the server.
 
+## Sessions
+
+Each successful sign-in starts a fresh nine-hour session to cover a working day including lunch. Signing in at 08:30 gives access until 17:30. Activity does not extend the deadline. Sign out before leaving a shared computer.
+
+SQLite stores the token hash, account ID and expiry. Each lookup checks the time and reads the current account, so a change of price level takes effect on the next request. Signing out revokes only the current session. Expired sessions are rejected immediately and removed on the next successful sign-in.
+
 ## Parts CSV
 
 [The sample file](examples/parts.csv) contains four usable parts and two parts to correct. BRK-1042 has conflicting prices and EXH-7710 has no price. Fix the original spreadsheet before uploading it again.
