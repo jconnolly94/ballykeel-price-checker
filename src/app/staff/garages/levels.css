@@ -1,14 +1,24 @@
 .levels { max-width: 860px; }
+.garage-search { margin-top: 24px; }
+.garage-search > div { position: relative; }
+.garage-search svg { position: absolute; left: 16px; top: 16px; color: var(--muted); pointer-events: none; }
+.garage-search input { font-size: 1.06rem; padding-left: 46px; min-height: 52px; border-color: #8396a6; }
+.garage-count, .garage-count nav { display: flex; align-items: center; gap: 8px; }
+.garage-count { margin: 16px 0 10px; min-height: 32px; justify-content: space-between; flex-wrap: wrap; }
+.garage-count p { font-weight: 650; }
+.garage-count button { background: white; border: 1px solid var(--line); min-height: 44px; padding: 8px 14px; }
+.garage-count button:hover:not(:disabled) { background: #e2eaf1; }
+.garage-count button:disabled { cursor: default; opacity: .55; }
 .garage-list {
-  padding: 0; margin: 26px 0 0; background: white; list-style: none;
+  padding: 0; margin: 0; background: white; list-style: none;
   border-radius: 12px; border: 1px solid #d5dfe5; box-shadow: 0 3px 6px #10293d06;
 }
 .garage-list li + li { border-top: 1px solid #d5dfe5; }
 .garage-list form {
-  display: grid; align-items: center; gap: 14px; padding: 20px 24px;
+  display: grid; align-items: center; gap: 14px; padding: 13px 22px;
   grid-template-columns: minmax(0, 1fr) 220px 106px;
 }
-.garage-list label { font-size: 1.16rem; letter-spacing: -.025em; margin: 0 0 3px; overflow-wrap: anywhere; }
+.garage-list label { font-size: 1.08rem; letter-spacing: -.025em; margin: 0 0 3px; overflow-wrap: anywhere; }
 .garage-list p { font-size: .94rem; }
 .garage-list p[aria-live] { color: var(--muted); }
 .garage-list strong { color: #126343; }
@@ -20,6 +30,8 @@
 .garage-list button:disabled { background: #e8edf0; color: #586976; opacity: 1; cursor: default; }
 .garage-list .error { grid-column: 1 / -1; }
 @media (max-width: 620px) {
+  .garage-count p { font-size: .94rem; }
+  .garage-count button { font-size: .9rem; padding-inline: 9px; }
   .garage-list form { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; gap: 10px; }
   .garage-list form > div { grid-column: 1 / -1; }
   .garage-list button { padding-inline: 16px; }

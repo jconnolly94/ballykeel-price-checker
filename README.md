@@ -92,6 +92,6 @@ To check isolation with the sample file and initial levels, sign in as `river` a
 
 ## Changing a garage’s price level
 
-Sign in as staff, open **Price levels**, choose a new level beside the garage and select **Save**. The selector shows the discount off list price. Check the saved level under the garage name.
+Sign in as staff, open **Price levels** and type any part of the garage name. Matches narrow as you type. You can also browse ten garages at a time. Choose the new level beside the garage and select **Save**. The selector shows the discount off list price. Check the saved level under the garage name.
 
 Only staff can list garages or change a price level. The server checks staff access again on save and updates only the selected garage. Its next search uses the new level without a fresh sign-in. A price already on screen stays there until the garage searches again or refreshes.

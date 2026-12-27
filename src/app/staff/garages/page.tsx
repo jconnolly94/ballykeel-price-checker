@@ -4,7 +4,7 @@ import { discountPercent } from "../../../server/search-parts";
 import { priceLevels } from "../../../server/sessions";
 import { getDb, requireAccount, sessionToken } from "../../../server/web-session";
 import { AccountHeader } from "../../account-header";
-import { LevelForm } from "./level-form";
+import { GarageFinder } from "./garage-finder";
 import "./levels.css";
 
 const options = priceLevels.map((level) => ({
@@ -27,13 +27,7 @@ export default async function GarageLevelsPage() {
         {result.garages.length === 0 ? (
           <p className="intro">There are no garage accounts yet.</p>
         ) : (
-          <ul className="garage-list">
-            {result.garages.map((garage) => (
-              <li key={garage.id}>
-                <LevelForm garage={garage} options={options} />
-              </li>
-            ))}
-          </ul>
+          <GarageFinder garages={result.garages} options={options} />
         )}
       </main>
     </>
