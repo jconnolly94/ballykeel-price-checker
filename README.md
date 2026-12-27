@@ -88,6 +88,8 @@ The server takes the garage and its current price level from the session and dat
 
 Bronze receives 10% off, Silver 15% and Gold 20%. We round the discounted price once to the nearest cent, rounding half a cent up. For a €9.95 oil filter, Bronze pays €8.96, Silver €8.46 and Gold €7.96.
 
+To check isolation with the sample file and initial levels, sign in as `river` and open `/garage?q=FLT-0310&garageId=4&priceLevel=Gold`. The search still uses River's Bronze rate. In the browser's Network panel, inspect the document response. The only price for the filter should be €8.96. Sign out and open the same URL as `bay` to see €7.96.
+
 ## Changing a garage’s price level
 
 Only staff can list garages or change a price level. The server checks staff access again on save and updates only the selected garage. Its next search uses the new level without a fresh sign-in. A price already on screen stays there until the garage searches again or refreshes.

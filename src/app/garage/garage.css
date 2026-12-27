@@ -1,0 +1,50 @@
+.garage { max-width: 880px; }
+.garage form { margin-top: 24px; }
+.search-bar, .search-summary, .matches span {
+  display: flex; align-items: center; gap: 10px;
+}
+.search-bar input { min-height: 54px; font-size: 1.125rem; border-color: #8396a6; }
+.search-bar input::placeholder { font-size: 1rem; color: #64737e; }
+.search-bar button { min-height: 54px; padding-inline: 28px; }
+.search-hint { color: var(--muted); margin-top: 12px; }
+.search-summary { justify-content: space-between; margin-top: 24px; }
+.search-summary h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.search-summary a { padding-block: 11px; color: #235a80; text-underline-offset: 3px; }
+.search-summary + .search-hint { margin-top: 0; }
+.matches {
+  margin: 10px 0 0; padding: 0; list-style: none; background: white;
+  border-radius: 10px; box-shadow: 0 0 0 1px #d4dee4;
+}
+.matches li {
+  display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 150px minmax(170px, auto);
+  gap: 20px; padding: 20px 24px; overflow-wrap: anywhere;
+}
+.matches li + li { border-top: 1px solid #d4dee4; }
+.part strong { font: bold 1.0625rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.part p { margin-top: 3px; }
+.matches span { gap: 8px; font-weight: 650; }
+.matches svg { flex: none; }
+.available { color: #126343; }
+.unavailable { color: #a13621; }
+.trade-price { text-align: right; color: var(--muted); font-size: .875rem; }
+.trade-price strong {
+  display: inline-block; font-size: 1.75rem; line-height: 1.15; font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em; color: var(--navy); margin-right: 3px;
+}
+@media (max-width: 745px) {
+  .garage form { margin-top: 18px; }
+  .search-bar button { padding-inline: 17px; }
+  .search-bar svg { display: none; }
+  .search-bar input { padding-inline: 10px; }
+  .search-summary { margin-top: 16px; }
+  .matches { margin-top: 6px; }
+  .matches li { grid-template-columns: auto 1fr; gap: 14px 8px; padding: 16px; }
+  .part { grid-column: 1 / -1; }
+  .trade-price strong { display: block; margin: 0; }
+}
+@media (max-width: 375px) {
+  .search-bar { gap: 6px; }
+  .search-bar button { padding-inline: 13px; }
+  .search-bar input::placeholder { font-size: .875rem; }
+  .matches span { font-size: .9375rem; gap: 6px; }
+}
