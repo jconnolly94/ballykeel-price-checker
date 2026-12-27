@@ -48,3 +48,11 @@ Confirmation saves only the additions and updates shown in the preview. Parts wi
 - A server-generated review token covers the staff session, CSV and entire catalogue in part-number order. The server rebuilds the preview inside a SQLite write transaction. If the file or catalogue differs, staff must review again.
 - If any planned write fails or silently affects no part, the whole import rolls back. No partial changes are saved. A successful confirmation reports how many parts were added, updated, unchanged and skipped.
 - This local app assumes one server process and a catalogue small enough to compare in memory. Restarting the process invalidates outstanding previews. There is no automatic undo after confirmation. A new reviewed file can correct a price, description or stock count. Imports never delete parts.
+
+## Garage price lookup
+
+A signed-in garage can search by all or part of a part number or description. An exact part number comes first. The service returns up to 50 matches and tells the caller when a narrower search would help. An empty search returns no parts.
+
+The server takes the garage and its current price level from the session and database. It reads only the search text from the query. A match includes the part number, description, the garage’s own ex-VAT price and whether it is in stock. No account data, list price or alternative prices are included.
+
+Bronze receives 10% off, Silver 15% and Gold 20%. We round the discounted price once to the nearest cent, rounding half a cent up. For a €9.95 oil filter, Bronze pays €8.96, Silver €8.46 and Gold €7.96.
