@@ -1,11 +1,30 @@
 # Ballykeel price checker
 
-## Local checks
+## Local setup
 
-Tested with Node.js 22.12.0 and npm 10.9.2.
+Tested with Node.js 22.12.0 and npm 10.9.2. Run these commands from the project directory.
 
 ```sh
 npm ci
+npm run setup
+```
+
+Setup creates `ballykeel.sqlite` locally. Running it again adds missing demo accounts and preserves existing passwords, price levels and parts. The catalogue starts empty. Use the staff account to import [examples/parts.csv](examples/parts.csv).
+
+### Demo logins
+
+| Account | Username | Password | Initial level |
+| --- | --- | --- | --- |
+| Ballykeel parts desk | `staff` | `Desk-47` | Staff |
+| River Garage | `river` | `River-21` | Bronze |
+| Hill Garage | `hill` | `Hill-32` | Silver |
+| Bay Garage | `bay` | `Bay-43` | Gold |
+
+These credentials are public and intended for a local demonstration only. Keep the database file out of the submission.
+
+## Checks
+
+```sh
 npm run typecheck
 npm test
 ```

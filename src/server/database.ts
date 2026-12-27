@@ -1,5 +1,7 @@
 import Database from "better-sqlite3";
 
+export const databaseFile = "ballykeel.sqlite";
+
 export function openDatabase(filename: string) {
   const db = new Database(filename);
   db.pragma("foreign_keys = ON");
