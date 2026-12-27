@@ -5,6 +5,8 @@ export const databaseFile = process.env.BALLYKEEL_DATABASE ?? "ballykeel.sqlite"
 export function openDatabase(filename: string) {
   const db = new Database(filename);
   db.pragma("foreign_keys = ON");
+  // SQLite's built-in lower() only handles ASCII. Catalogue descriptions can include e.g. Citroën.
+  db.function("lowercase", { deterministic: true }, (text: string) => text.toLowerCase());
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS accounts (
