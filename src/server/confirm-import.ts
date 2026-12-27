@@ -2,9 +2,11 @@ import { timingSafeEqual } from "node:crypto";
 import type { Database } from "better-sqlite3";
 import { previewImport, type PreviewError } from "./preview-import";
 
+export type ImportSummary = { ok: true; added: number; updated: number; unchanged: number; skipped: number };
+
 type ImportResult =
   | PreviewError
-  | { ok: true; added: number; updated: number; unchanged: number; skipped: number }
+  | ImportSummary
   | { ok: false; reason: "review-required" | "nothing-to-save" | "save-failed"; error: string };
 
 function sameReview(expected: string, submitted: string) {

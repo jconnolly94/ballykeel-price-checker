@@ -76,8 +76,8 @@ input {
   }
   .sign-in-panel { padding: 32px 26px 36px; }
   .sign-in-form { margin-top: 24px; }
-  .top-bar .container { display: grid; gap: 14px; padding: 16px 0; }
-  .account { border-top: 1px solid #476073; padding-top: 12px; }
+  .top-bar .container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 0; }
+  .account { gap: 10px; border-top: 1px solid #476073; padding-top: 8px; }
   .account button { white-space: nowrap; }
   .workspace { padding-block: 28px; }
 }
