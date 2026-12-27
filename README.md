@@ -7,7 +7,10 @@ Tested with Node.js 22.12.0 and npm 10.9.2. Run these commands from the project 
 ```sh
 npm ci
 npm run setup
+npm run dev
 ```
+
+Open [Ballykeel Motor Factors](http://127.0.0.1:3000) and sign in with a demo account below. Stop the local server with Ctrl+C.
 
 Setup creates `ballykeel.sqlite` locally. Running it again adds missing demo accounts and preserves existing passwords, price levels and parts. The catalogue starts empty. Use the staff account to import [examples/parts.csv](examples/parts.csv).
 
@@ -27,6 +30,7 @@ These credentials are public and intended for a local demonstration only. Keep t
 ```sh
 npm run typecheck
 npm test
+npm run build
 ```
 
 Vitest opens a fresh in-memory SQLite database for each test. The tests use the same schema as the file-backed database.
@@ -42,6 +46,8 @@ The catalogue holds one entry per part number. List prices are stored in whole e
 Passwords are hashed with Node’s asynchronous scrypt and a fresh 16-byte random salt per password. The stored value includes a version, the salt and the hash. An unknown username and a wrong password both run scrypt and return the same error. A successful check returns only the account ID to the server.
 
 ## Sessions
+
+The sign-in form is shared by staff and garages. The server chooses a destination from the signed-in account and checks access again when a protected page is opened. The browser stores only the random session token in an HttpOnly, SameSite=Lax cookie. Production builds also set Secure. Local development uses HTTP on the loopback address.
 
 Each successful sign-in starts a fresh nine-hour session to cover a working day including lunch. Signing in at 08:30 gives access until 17:30. Activity does not extend the deadline. Sign out before leaving a shared computer.
 
