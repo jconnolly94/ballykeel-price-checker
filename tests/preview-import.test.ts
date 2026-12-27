@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../src/server/database";
 import { previewImport } from "../src/server/preview-import";
+import { sample, seedCatalogue } from "./catalogue-fixture";
 
-const sample = readFileSync("examples/parts.csv", "utf8");
 const header = "part_number,description,list_price,stock";
 let db: ReturnType<typeof openDatabase>;
 
@@ -15,21 +14,9 @@ afterEach(() => {
   db.close();
 });
 
-function seedCatalogue() {
-  db.exec(`
-    INSERT INTO parts (part_number, description, list_price_cents, stock) VALUES
-      ('FLT-0310', 'Oil filter VW 1.6 TDI', 1050, 140),
-      ('BAT-0075', '075 car battery 12V 60Ah', 10800, 8),
-      ('CLT-5531', 'Clutch kit Toyota Corolla 2009-2013', 26500, 3),
-      ('BRK-1042', 'Front brake pads Ford Focus 2015-2018', 4900, 22),
-      ('EXH-7710', 'Exhaust clamp 50mm', 650, 15),
-      ('OLD-0001', 'Part absent from the upload', 900, 2)
-  `);
-}
-
 describe("previewImport", () => {
   it("previews additions and updates without making any database changes", () => {
-    seedCatalogue();
+    seedCatalogue(db);
     const catalogue = db.prepare("SELECT * FROM parts ORDER BY part_number");
     const writes = db.prepare("SELECT total_changes()").pluck();
     const before = catalogue.all();
@@ -61,7 +48,7 @@ describe("previewImport", () => {
   });
 
   it("recognises stock-only and description-only changes at the same price", () => {
-    seedCatalogue();
+    seedCatalogue(db);
     const csv = [
       header,
       "FLT-0310,Oil filter VW 1.6 TDI,10.50,0",
@@ -79,7 +66,7 @@ describe("previewImport", () => {
   });
 
   it("has nothing to save when all parts are unchanged or invalid", () => {
-    seedCatalogue();
+    seedCatalogue(db);
     const csv = [header, "FLT-0310,Oil filter VW 1.6 TDI,10.50,140", "X,Clamp,,8"].join("\n");
     expect(previewImport(db, csv)).toMatchObject({
       ok: true, newParts: [], updates: [],

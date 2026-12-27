@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { confirmImport } from "../src/server/confirm-import";
+import { openDatabase } from "../src/server/database";
+import { previewImport } from "../src/server/preview-import";
+import { sample, seedCatalogue } from "./catalogue-fixture";
+
+let db: ReturnType<typeof openDatabase>;
+
+beforeEach(() => {
+  db = openDatabase(":memory:");
+  seedCatalogue(db);
+});
+
+afterEach(() => {
+  db.close();
+});
+
+function review(csv: string) {
+  const preview = previewImport(db, csv);
+  if (!preview.ok) throw new Error(preview.error);
+  return preview;
+}
+
+function catalogue() {
+  return db.prepare("SELECT * FROM parts ORDER BY part_number").all();
+}
+
+describe("confirmImport", () => {
+  it("writes only reviewed additions and updates, leaving all other parts untouched", () => {
+    const preview = review(sample);
+    const writes = db.prepare("SELECT total_changes()").pluck();
+    const before = Number(writes.get());
+
+    expect(confirmImport(db, sample, preview.reviewToken)).toEqual({
+      ok: true, added: 1, updated: 2, unchanged: 1, skipped: 2,
+    });
+    expect(Number(writes.get()) - before).toBe(3);
+    const saved = db.prepare("SELECT part_number, list_price_cents, stock FROM parts ORDER BY part_number");
+    expect(saved.raw().all()).toEqual([
+      ["BAT-0075", 11200, 6],
+      ["BRK-1042", 4900, 22], // conflicting prices
+      ["CLT-5531", 26500, 3], // unchanged
+      ["EXH-7710", 650, 15], // missing price
+      ["FLT-0310", 995, 140],
+      ["OLD-0001", 900, 2], // absent from the file
+      ["WPR-2400", 1420, 0],
+    ]);
+  });
+
+  it("rejects a different file even when the new price is valid", () => {
+    const preview = review(sample);
+    const before = catalogue();
+    const changed = sample.replace("9.95", "1.95");
+    expect(confirmImport(db, changed, preview.reviewToken)).toMatchObject({
+      ok: false, reason: "review-required",
+    });
+    expect(catalogue()).toEqual(before);
+  });
+
+  it.each(["FLT-0310", "OLD-0001"])("requires a fresh review after %s changes", (number) => {
+    const preview = review(sample);
+    db.prepare("UPDATE parts SET stock = stock + 1 WHERE part_number = ?").run(number);
+    const afterOtherEdit = catalogue();
+
+    const result = confirmImport(db, sample, preview.reviewToken);
+    expect(result).toMatchObject({
+      ok: false, reason: "review-required", error: expect.stringMatching(/review/i),
+    });
+    expect(catalogue()).toEqual(afterOtherEdit);
+  });
+
+  it("rolls back the first write if SQLite rejects the next one", () => {
+    const preview = review(sample);
+    const before = catalogue();
+    const writes = db.prepare("SELECT total_changes()").pluck();
+    const writesBefore = Number(writes.get());
+
+    // Fail only after the new wiper is visible inside this transaction.
+    db.exec(`
+      CREATE TEMP TRIGGER fail_filter BEFORE UPDATE ON parts
+      WHEN NEW.part_number = 'FLT-0310'
+        AND EXISTS (SELECT 1 FROM parts WHERE part_number = 'WPR-2400')
+      BEGIN
+        SELECT RAISE(ABORT, 'Test failure after adding the wiper');
+      END;
+    `);
+
+    const result = confirmImport(db, sample, preview.reviewToken);
+    expect(result).toMatchObject({
+      ok: false, reason: "save-failed", error: expect.stringMatching(/no changes were saved/i),
+    });
+    // total_changes includes successful writes even when they are later rolled back.
+    expect(Number(writes.get()) - writesBefore).toBe(1);
+    expect(db.inTransaction).toBe(false);
+    expect(catalogue()).toEqual(before);
+  });
+
+  it("saves the valid parts on both sides of an issue shown at preview", () => {
+    const csv = [
+      "part_number,description,list_price,stock",
+      "A,Mirror,35.00,10",
+      "EXH-7710,Exhaust clamp 50mm,,15",
+      "B,Switch,3.00,8",
+    ].join("\n");
+    const preview = review(csv);
+    expect(preview.issues).toMatchObject([{ partNumber: "EXH-7710" }]);
+    expect(confirmImport(db, csv, preview.reviewToken)).toMatchObject({
+      ok: true, added: 2, skipped: 1,
+    });
+    const saved = db.prepare("SELECT part_number FROM parts WHERE part_number IN ('A','B') ORDER BY part_number");
+    expect(saved.pluck().all()).toEqual(["A", "B"]);
+  });
+
+  it("requires a review before saving, even for an otherwise valid file", () => {
+    const before = catalogue();
+    expect(confirmImport(db, sample, "")).toMatchObject({
+      ok: false, reason: "review-required",
+    });
+    expect(catalogue()).toEqual(before);
+  });
+
+  it("prevents a second submit and reports no work on a fresh unchanged preview", () => {
+    const preview = review(sample);
+    expect(confirmImport(db, sample, preview.reviewToken).ok).toBe(true);
+    const afterSave = catalogue();
+    expect(confirmImport(db, sample, preview.reviewToken)).toMatchObject({
+      ok: false, reason: "review-required",
+    });
+    expect(confirmImport(db, sample, review(sample).reviewToken)).toMatchObject({
+      ok: false, reason: "nothing-to-save",
+    });
+    expect(catalogue()).toEqual(afterSave);
+  });
+
+  it("rolls back both the wiper insert and filter update if the battery write is silently skipped", () => {
+    const preview = review(sample);
+    const before = catalogue();
+    const writes = db.prepare("SELECT total_changes()").pluck();
+    const writesBefore = Number(writes.get());
+
+    db.exec(`
+      CREATE TEMP TRIGGER skip_battery BEFORE UPDATE ON parts
+      WHEN NEW.part_number = 'BAT-0075'
+      BEGIN
+        SELECT RAISE(IGNORE);
+      END;
+    `);
+
+    expect(confirmImport(db, sample, preview.reviewToken)).toMatchObject({
+      ok: false, reason: "save-failed",
+    });
+    expect(Number(writes.get()) - writesBefore).toBe(2);
+    expect(catalogue()).toEqual(before);
+  });
+});

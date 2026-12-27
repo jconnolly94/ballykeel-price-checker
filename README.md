@@ -28,3 +28,11 @@ The catalogue holds one entry per part number. List prices are stored in whole e
 - A missing value or an incorrect number of columns affects only that entry. Missing headings or unreadable quoting block the file because the fields cannot be safely identified.
 
 The preview compares each valid part with the catalogue by part number. It shows new parts, changes to price, stock or description, unchanged parts and problems to correct. Previewing saves nothing. A value can pass validation and still be wrong, so check the proposed changes against the intended spreadsheet.
+
+### Confirming an import
+
+Confirmation saves only the additions and updates shown in the preview. Parts with reported problems, unchanged parts and parts missing from the spreadsheet are left alone. Correct the original file and preview it again to resolve problems.
+
+- A server-generated review token covers the CSV and the entire catalogue in part-number order. The server rebuilds the preview inside a SQLite write transaction. If the file or catalogue differs, staff must review again.
+- If any planned write fails or silently affects no part, the whole import rolls back. No partial changes are saved. A successful confirmation reports how many parts were added, updated, unchanged and skipped.
+- This local app assumes one server process and a catalogue small enough to compare in memory. Restarting the process invalidates outstanding previews. There is no automatic undo after confirmation. A new reviewed file can correct a price, description or stock count. Imports never delete parts.
