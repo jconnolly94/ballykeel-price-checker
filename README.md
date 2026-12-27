@@ -26,3 +26,5 @@ The catalogue holds one entry per part number. List prices are stored in whole e
 - Part numbers are trimmed and converted to uppercase. If a number appears more than once, all its entries are skipped so file order never decides the price.
 - Use non-negative euro amounts with up to two decimal places and whole, non-negative quantities. A blank price is an error. Zero stock is valid.
 - A missing value or an incorrect number of columns affects only that entry. Missing headings or unreadable quoting block the file because the fields cannot be safely identified.
+
+The preview compares each valid part with the catalogue by part number. It shows new parts, changes to price, stock or description, unchanged parts and problems to correct. Previewing saves nothing. A value can pass validation and still be wrong, so check the proposed changes against the intended spreadsheet.
