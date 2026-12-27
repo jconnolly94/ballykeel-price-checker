@@ -30,7 +30,7 @@ afterEach(() => {
 function expectDenied(token: string | undefined, reason: "sign-in-required" | "forbidden") {
   const writes = db.prepare("SELECT total_changes()").pluck();
   const before = writes.get();
-  const error = reason === "forbidden" ? "Only staff can do that." : "Please sign in again.";
+  const error = reason === "forbidden" ? "Access denied." : "Please sign in again.";
   const denied = { ok: false, reason, error };
 
   expect(previewImport(db, token, sample)).toStrictEqual(denied);

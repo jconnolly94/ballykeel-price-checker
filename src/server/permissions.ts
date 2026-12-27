@@ -7,13 +7,13 @@ export type AccessDenied = {
   error: string;
 };
 
-export function requireStaff(db: Database, token: string | undefined): { ok: true } | AccessDenied {
+export function requireStaff(db: Database, token: string | undefined): { ok: true; staffId: number } | AccessDenied {
   const account = getSessionAccount(db, token);
   if (!account) {
     return { ok: false, reason: "sign-in-required", error: "Please sign in again." };
   }
   if (account.role !== "staff") {
-    return { ok: false, reason: "forbidden", error: "Only staff can do that." };
+    return { ok: false, reason: "forbidden", error: "Access denied." };
   }
-  return { ok: true };
+  return { ok: true, staffId: account.id };
 }

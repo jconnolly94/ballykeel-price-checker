@@ -30,6 +30,6 @@ export async function importParts(form: FormData) {
 
   // Both operations read the original file. Never accept a list of changes from the browser.
   const review = form.get("reviewToken");
-  if (review === null) return previewImport(db, token, csv);
-  return confirmImport(db, token, csv, typeof review === "string" ? review : "");
+  if (review === null) return previewImport(db, token, csv, file.name);
+  return confirmImport(db, token, csv, typeof review === "string" ? review : "", file.name);
 }

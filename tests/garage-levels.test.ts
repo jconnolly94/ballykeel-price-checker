@@ -10,7 +10,7 @@ let db: ReturnType<typeof openDatabase>;
 let staff: string;
 let garage: string;
 const upgrade = { garageId: "2", priceLevel: "Gold" };
-const forbidden = { ok: false, reason: "forbidden", error: "Only staff can do that." };
+const forbidden = { ok: false, reason: "forbidden", error: "Access denied." };
 
 beforeEach(() => {
   db = openDatabase(":memory:");

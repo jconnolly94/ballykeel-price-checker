@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { sameReview } from "./review-token";
 import type { Database } from "better-sqlite3";
 import { previewImport, type PreviewError } from "./preview-import";
 
@@ -9,21 +9,16 @@ type ImportResult =
   | ImportSummary
   | { ok: false; reason: "review-required" | "nothing-to-save" | "save-failed"; error: string };
 
-function sameReview(expected: string, submitted: string) {
-  const a = Buffer.from(expected);
-  const b = Buffer.from(submitted);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export function confirmImport(
   db: Database,
   sessionToken: string | undefined,
   csv: string,
   reviewToken: string,
+  fileName = "parts.csv",
 ): ImportResult {
   const save = db.transaction((): ImportResult => {
     // Preview checks staff access again inside the transaction before reading the catalogue.
-    const preview = previewImport(db, sessionToken, csv);
+    const preview = previewImport(db, sessionToken, csv, fileName);
     if (!preview.ok) return preview;
     if (!sameReview(preview.reviewToken, reviewToken)) {
       return {
@@ -51,6 +46,14 @@ export function confirmImport(
     for (const part of changes) {
       if (write.run(part).changes !== 1) throw new Error("Part was not saved");
     }
+
+    // Use the fresh server comparison. An addition has no prior part to restore.
+    const history = db.prepare(`
+      INSERT INTO import_history (file_name, imported_by, imported_at, changes)
+      VALUES (?, ?, ?, ?)
+    `).run(fileName, preview.staffId, Date.now(), JSON.stringify({ newParts, updates }));
+    if (history.changes !== 1) throw new Error("Import was not recorded");
+
     return {
       ok: true,
       added: newParts.length,

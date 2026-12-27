@@ -34,6 +34,17 @@ export function openDatabase(filename: string) {
       list_price_cents INTEGER NOT NULL CHECK (list_price_cents >= 0),
       stock            INTEGER NOT NULL CHECK (stock >= 0)
     ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS import_history (
+      id          INTEGER PRIMARY KEY,
+      file_name   TEXT NOT NULL,
+      imported_by INTEGER NOT NULL REFERENCES accounts(id),
+      imported_at INTEGER NOT NULL,
+      changes     TEXT NOT NULL CHECK (json_valid(changes)),
+      undone_by   INTEGER REFERENCES accounts(id),
+      undone_at   INTEGER,
+      CHECK ((undone_by IS NULL) = (undone_at IS NULL))
+    ) STRICT;
   `);
 
   return db;

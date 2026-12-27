@@ -36,7 +36,7 @@ describe("confirmImport", () => {
     expect(confirmImport(db, staff, sample, preview.reviewToken)).toEqual({
       ok: true, added: 1, updated: 2, unchanged: 1, skipped: 2,
     });
-    expect(Number(writes.get()) - before).toBe(3);
+    expect(Number(writes.get()) - before).toBe(4); // Three parts and their single history entry.
     const saved = db.prepare("SELECT part_number, list_price_cents, stock FROM parts ORDER BY part_number");
     expect(saved.raw().all()).toEqual([
       ["BAT-0075", 11200, 6],
@@ -47,6 +47,40 @@ describe("confirmImport", () => {
       ["OLD-0001", 900, 2], // absent from the file
       ["WPR-2400", 1420, 0],
     ]);
+  });
+
+  it("records who saved the file, when and only the changes that were applied", () => {
+    const start = Date.now();
+    const preview = previewImport(db, staff, sample, "delivery.csv");
+    if (!preview.ok) throw new Error(preview.error);
+    const history = db.prepare("SELECT * FROM import_history");
+    expect(history.all()).toEqual([]);
+    expect(confirmImport(db, staff, sample, preview.reviewToken, "other.csv")).toMatchObject({
+      ok: false, reason: "review-required",
+    });
+    expect(history.all()).toEqual([]);
+
+    expect(confirmImport(db, staff, sample, preview.reviewToken, "delivery.csv").ok).toBe(true);
+    expect(history.all()).toEqual([expect.objectContaining({
+      file_name: "delivery.csv", imported_by: 1, undone_by: null, undone_at: null,
+    })]);
+    const entry = history.get() as { imported_at: number; changes: string };
+    expect(entry.imported_at).toBeGreaterThanOrEqual(start);
+    expect(entry.imported_at).toBeLessThanOrEqual(Date.now());
+    expect(JSON.parse(entry.changes)).toEqual({ newParts: preview.newParts, updates: preview.updates });
+  });
+
+  it("rolls back catalogue changes if the history cannot be written", () => {
+    const before = catalogue();
+    db.exec(`
+      CREATE TEMP TRIGGER fail_history BEFORE INSERT ON import_history
+      BEGIN SELECT RAISE(ABORT, 'Could not save history'); END;
+    `);
+    expect(confirmImport(db, staff, sample, review(sample).reviewToken)).toMatchObject({
+      ok: false, reason: "save-failed",
+    });
+    expect(catalogue()).toEqual(before);
+    expect(db.prepare("SELECT * FROM import_history").all()).toEqual([]);
   });
 
   it("flags zero prices for review and saves them on confirmation, while skipping missing prices", () => {
@@ -120,6 +154,7 @@ describe("confirmImport", () => {
     // total_changes includes successful writes even when they are later rolled back.
     expect(Number(writes.get()) - writesBefore).toBe(1);
     expect(db.inTransaction).toBe(false);
+    expect(db.prepare("SELECT * FROM import_history").all()).toEqual([]);
     expect(catalogue()).toEqual(before);
   });
 

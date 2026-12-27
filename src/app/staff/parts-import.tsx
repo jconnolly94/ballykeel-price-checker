@@ -46,7 +46,7 @@ export function PartsImport() {
         const result = await importParts(form);
         if (!result.ok) {
           if (result.reason === "sign-in-required" || result.reason === "forbidden") {
-            window.location.replace("/");
+            window.location.replace(result.reason === "forbidden" ? "/garage" : "/");
             return;
           }
           setStage({ step: "choose", error: result.error });

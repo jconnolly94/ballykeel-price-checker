@@ -1,13 +1,11 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { signReview } from "./review-token";
 import type { Database } from "better-sqlite3";
 import { requireStaff, type AccessDenied } from "./permissions";
 import { parsePartsCsv, type Part, type PartIssue } from "./parse-parts";
 
-// This local app runs in one process. Restarting it requires a fresh preview.
-const reviewKey = randomBytes(32);
-
 export type ImportPreview = {
   ok: true;
+  staffId: number;
   reviewToken: string;
   newParts: Part[];
   updates: { current: Part; proposed: Part }[];
@@ -22,6 +20,7 @@ export function previewImport(
   db: Database,
   sessionToken: string | undefined,
   csv: string,
+  fileName = "parts.csv",
 ): ImportPreview | PreviewError {
   const access = requireStaff(db, sessionToken);
   if (!access.ok) return access;
@@ -34,9 +33,9 @@ export function previewImport(
     SELECT part_number AS partNumber, description, list_price_cents AS listPriceCents, stock
     FROM parts ORDER BY part_number
   `).all();
-  const reviewToken = createHmac("sha256", reviewKey)
-    .update(JSON.stringify([sessionToken, csv, catalogue]))
-    .digest("hex");
+  // Even if undo restores identical values, a preview from before that import is stale.
+  const latest = db.prepare("SELECT id, undone_at FROM import_history ORDER BY id DESC LIMIT 1").get();
+  const reviewToken = signReview("import", sessionToken, fileName, csv, catalogue, latest);
 
   const byNumber = new Map(catalogue.map((part) => [part.partNumber, part]));
   const newParts: Part[] = [];
@@ -72,5 +71,5 @@ export function previewImport(
     return { ...issue, stockWarning };
   });
 
-  return { ok: true, reviewToken, newParts, updates, unchanged, zeroPricePartNumbers, issues };
+  return { ok: true, staffId: access.staffId, reviewToken, newParts, updates, unchanged, zeroPricePartNumbers, issues };
 }
