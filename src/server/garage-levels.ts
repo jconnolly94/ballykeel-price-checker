@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireStaff, type AccessDenied } from "./permissions";
 import { priceLevels, type PriceLevel } from "./sessions";
 
-type Garage = { id: number; displayName: string; priceLevel: PriceLevel };
+export type Garage = { id: number; displayName: string; priceLevel: PriceLevel };
 type ChangeResult =
   | { ok: true; garage: Garage }
   | AccessDenied

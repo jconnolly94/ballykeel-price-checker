@@ -62,10 +62,22 @@ input {
 .top-bar { background: var(--navy); color: white; }
 .top-bar .container, .account { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .top-bar .container { padding: 20px 0; }
+.staff-nav { display: flex; gap: 24px; }
+.staff-nav a {
+  color: #d3e2ed; text-decoration: none; font-weight: 600; padding: 11px 2px 8px;
+  border-bottom: 3px solid transparent;
+}
+.staff-nav a:hover, .staff-nav a[aria-current] { color: white; border-color: var(--gold); }
+.staff-nav a:focus-visible { outline-color: var(--gold); }
 .account button { border: 1px solid #8396a6; background: transparent; padding: 8px 16px; }
 .account button:hover { background: #27485f; }
 .account button:focus-visible { outline-color: var(--gold); }
 .workspace { padding-block: 42px; }
+@media (max-width: 850px) {
+  .top-bar .container:has(.staff-nav) { flex-wrap: wrap; gap: 10px; padding-bottom: 0; }
+  .staff-nav { order: 1; width: 100%; }
+  .staff-nav a { text-align: center; flex: 1; }
+}
 @media (max-width: 745px) {
   .sign-in-page { padding: 18px; }
   .sign-in-card { max-width: 470px; grid-template-columns: 1fr; }

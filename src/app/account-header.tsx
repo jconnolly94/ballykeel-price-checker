@@ -1,11 +1,19 @@
 import { logout } from "./auth-actions";
 import { Brand } from "./brand";
 
-export function AccountHeader({ name }: { name: string }) {
+type Props = { name: string; staffPage?: "parts" | "levels" };
+
+export function AccountHeader({ name, staffPage }: Props) {
   return (
     <header className="top-bar">
       <div className="container">
         <Brand />
+        {staffPage && (
+          <nav className="staff-nav" aria-label="Staff">
+            <a href="/staff" aria-current={staffPage === "parts" ? "page" : undefined}>Parts import</a>
+            <a href="/staff/garages" aria-current={staffPage === "levels" ? "page" : undefined}>Price levels</a>
+          </nav>
+        )}
         <div className="account">
           <span>{name}</span>
           <form action={logout}><button type="submit">Sign out</button></form>

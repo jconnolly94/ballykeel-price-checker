@@ -3,7 +3,7 @@ import type { Part } from "./parse-parts";
 import type { AccessDenied } from "./permissions";
 import { getSessionAccount, type PriceLevel } from "./sessions";
 
-const discountPercent = { Bronze: 10n, Silver: 15n, Gold: 20n };
+export const discountPercent = { Bronze: 10n, Silver: 15n, Gold: 20n };
 const resultLimit = 50;
 
 function discountedCents(listPriceCents: number, level: PriceLevel) {
