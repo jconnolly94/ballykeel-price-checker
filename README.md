@@ -18,6 +18,10 @@ Each garage has one login. The brief does not require separate logins for indivi
 
 The catalogue holds one entry per part number. List prices are stored in whole euro cents excluding VAT. Stock is a non-negative count, and zero means out of stock.
 
+## Credential checks
+
+Passwords are hashed with Node’s asynchronous scrypt and a fresh 16-byte random salt per password. The stored value includes a version, the salt and the hash. An unknown username and a wrong password both run scrypt and return the same error. A successful check returns only the account ID to the server.
+
 ## Parts CSV
 
 [The sample file](examples/parts.csv) contains four usable parts and two parts to correct. BRK-1042 has conflicting prices and EXH-7710 has no price. Fix the original spreadsheet before uploading it again.
