@@ -35,6 +35,19 @@ npm run build
 
 Vitest opens a fresh in-memory SQLite database for each test. The tests use the same schema as the file-backed database.
 
+### Browser tests
+
+After `npm ci`, install the Playwright browser once and run the three end-to-end tests.
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The command builds the app, starts its own server on port 3107 and imports the sample through the staff screen. Leave that port free. Each run uses a fresh SQLite file under `.next/` and leaves the demo database alone.
+
+The tests check that two garages opening the same URL get their own prices, that a staff change takes effect on the next search without another sign-in, and that cancelling a 90% price drop leaves the garage’s quote unchanged.
+
 ## Data model
 
 Each garage has one login. The brief does not require separate logins for individual employees, so the garage's price level belongs to its account. SQLite requires a garage to have a Bronze, Silver or Gold level and staff to have no level.

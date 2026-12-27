@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 
-export const databaseFile = "ballykeel.sqlite";
+export const databaseFile = process.env.BALLYKEEL_DATABASE ?? "ballykeel.sqlite";
 
 export function openDatabase(filename: string) {
   const db = new Database(filename);
