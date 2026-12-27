@@ -86,6 +86,8 @@
 .part-comparison td strong { color: var(--ink); }
 .updates td[data-changed="false"] strong { color: var(--muted); font-weight: 400; }
 .part-comparison td.zero-price strong { color: #753b00; background: #ffedc4; box-shadow: 0 0 0 4px #ffedc4; border-radius: 1px; }
+.price-change { display: block; font-size: .88rem; font-weight: 650; margin-top: 5px; }
+.price-change[data-drop="true"] { color: #a13621; }
 .stock-note { display: block; font-size: .8rem; font-weight: 650; color: #146343; }
 .stock-note.sold-out { color: #a13621; }
 .updates td[data-changed] { position: relative; padding-left: 28px; }

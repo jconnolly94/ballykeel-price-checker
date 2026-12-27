@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Part } from "../../server/parse-parts";
 import type { ImportPreview } from "../../server/preview-import";
+import { priceChange } from "./price-change";
 
 const pageSize = 10;
 const money = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
@@ -100,6 +101,11 @@ function PartTable({ items }: { items: Entry[] }) {
                 data-changed={old && old.listPriceCents !== part.listPriceCents}
                 className={part.listPriceCents === 0 ? "zero-price" : undefined}>
                 <strong>{money.format(part.listPriceCents / 100)}</strong>
+                {old && (
+                  <span className="price-change" data-drop={part.listPriceCents < old.listPriceCents}>
+                    {priceChange(old.listPriceCents, part.listPriceCents)}
+                  </span>
+                )}
               </td>
               {old && <td data-label="Current stock">{count(old.stock)}</td>}
               <td data-label={old ? "New stock" : "Stock"} data-changed={old && old.stock !== part.stock}>

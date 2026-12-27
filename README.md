@@ -70,6 +70,12 @@ Only staff can preview or confirm an import. Both operations check the current s
 
 The preview compares each valid part with the catalogue by part number. It shows new parts, changes to price, stock or description, unchanged parts and problems to correct. Previewing saves nothing. A value can pass validation and still be wrong, so check the proposed changes against the intended spreadsheet.
 
+### Friday price check
+
+After importing the sample, preview [friday-mistake.csv](examples/friday-mistake.csv). The battery BAT-0075 drops from €112.00 to €11.20 (−90%). The price is valid, so the app shows the change for staff to judge. Choose **Cancel**. River Garage on Bronze still sees €100.80 excluding VAT.
+
+The percentage compares the new list price with the current one. A drop to zero is −100%. A rise from zero shows “From €0.00” because there is no percentage to calculate. Unchanged prices are labelled separately.
+
 ### Confirming an import
 
 If a skipped part has a reliable stock count that differs from the catalogue, the preview warns staff which quantity and list price will remain and whether garages will see it as in stock. A missing price prevents the entire part from being updated, even if its stock has dropped to zero.
