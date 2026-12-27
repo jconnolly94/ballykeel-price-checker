@@ -4,7 +4,8 @@ import { verifyCredentials } from "./credentials";
 
 const sessionLifetimeMs = 9 * 60 * 60 * 1000;
 
-export type PriceLevel = "Bronze" | "Silver" | "Gold";
+export const priceLevels = ["Bronze", "Silver", "Gold"] as const;
+export type PriceLevel = (typeof priceLevels)[number];
 export type SessionAccount = { id: number; displayName: string } & (
   | { role: "staff"; priceLevel: null }
   | { role: "garage"; priceLevel: PriceLevel }

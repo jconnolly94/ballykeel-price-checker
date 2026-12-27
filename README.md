@@ -58,3 +58,7 @@ A signed-in garage can search by all or part of a part number or description. An
 The server takes the garage and its current price level from the session and database. It reads only the search text from the query. A match includes the part number, description, the garage’s own ex-VAT price and whether it is in stock. No account data, list price or alternative prices are included.
 
 Bronze receives 10% off, Silver 15% and Gold 20%. We round the discounted price once to the nearest cent, rounding half a cent up. For a €9.95 oil filter, Bronze pays €8.96, Silver €8.46 and Gold €7.96.
+
+## Changing a garage’s price level
+
+Only staff can list garages or change a price level. The server checks staff access again on save and updates only the selected garage. Its next search uses the new level without a fresh sign-in. A price already on screen stays there until the garage searches again or refreshes.
