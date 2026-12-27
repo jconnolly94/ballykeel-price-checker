@@ -113,7 +113,18 @@
 .paginator button:not(:disabled):hover, .secondary:hover { background: #eff4f7; }
 .paginator button:disabled { cursor: default; opacity: .48; }
 .receipt-totals { margin: 22px 0; color: #104c36; background: #e0f3e8; border-left: 4px solid #197552; }
-.import-receipt .secondary { margin-top: 20px; }
+.receipt-actions, .last-import {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px;
+}
+.last-import {
+  justify-content: space-between; padding: 18px 22px;
+  background: white; border: 1px solid var(--rule); border-radius: 12px;
+}
+.last-import p { font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
+.last-import div { flex: 1 1 310px; }
+.undo-actions p { flex: 1 1 380px; }
+.undo-actions .undo-confirm { min-height: 50px; padding: 12px 20px; color: white; background: #a43125; }
+.undo-actions .undo-confirm:hover { background: #802118; }
 .review-actions { background: #f8fafb; }
 .review-actions strong { color: #793f00; }
 @media (max-width: 1000px) {
@@ -131,6 +142,8 @@
 }
 @media (max-width: 745px) {
   .review-sheet { margin-top: 14px; }
+  .last-import { padding: 14px; }
+  .last-import button, .receipt-actions button { width: 100%; }
   .review-group summary, .review-actions, .warning > p, .issues, .paginator, .receipt-totals { padding-inline: 14px; }
   .issues li { grid-template-columns: 1fr; gap: 2px; }
   .part-comparison thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }

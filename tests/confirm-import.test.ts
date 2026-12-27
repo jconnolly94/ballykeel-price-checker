@@ -34,7 +34,7 @@ describe("confirmImport", () => {
     const before = Number(writes.get());
 
     expect(confirmImport(db, staff, sample, preview.reviewToken)).toEqual({
-      ok: true, added: 1, updated: 2, unchanged: 1, skipped: 2,
+      ok: true, importId: 1, added: 1, updated: 2, unchanged: 1, skipped: 2,
     });
     expect(Number(writes.get()) - before).toBe(4); // Three parts and their single history entry.
     const saved = db.prepare("SELECT part_number, list_price_cents, stock FROM parts ORDER BY part_number");
@@ -98,7 +98,7 @@ describe("confirmImport", () => {
     expect(preview.issues).toMatchObject([{ partNumber: "EXH-7710" }]);
     expect(catalogue()).toEqual(before);
     expect(confirmImport(db, staff, csv, preview.reviewToken)).toEqual({
-      ok: true, added: 2, updated: 1, unchanged: 0, skipped: 1,
+      ok: true, importId: 1, added: 2, updated: 1, unchanged: 0, skipped: 1,
     });
 
     const saved = db.prepare("SELECT list_price_cents, stock FROM parts WHERE part_number = ?").raw();

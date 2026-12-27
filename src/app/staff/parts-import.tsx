@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ImportPreview } from "../../server/preview-import";
 import type { ImportSummary } from "../../server/confirm-import";
-import { importParts } from "./import-action";
+import type { LastImport, UndoReview } from "../../server/undo-import";
+import { importParts, undoLastImport } from "./import-action";
 import { fileProblem } from "./upload";
-import { CheckIssues, Review, SkippedParts } from "./review";
+import { CheckIssues, Review, ReviewUndo, SkippedParts } from "./review";
 
 type Stage =
   | { step: "choose"; error?: string; cancelled?: boolean }
   | { step: "issues" | "review"; file: File; preview: ImportPreview }
+  | { step: "undo"; entry: LastImport; review: UndoReview }
+  | { step: "undone"; name: string; restored: number; removed: number }
   | { step: "saved"; name: string; result: ImportSummary; issues: ImportPreview["issues"] };
 
 const headings = {
@@ -17,13 +20,19 @@ const headings = {
   issues: "Check these parts",
   review: "Review changes",
   saved: "Catalogue updated",
+  undo: "Review undo",
+  undone: "Import undone",
 };
 
 function needsAttention(preview: ImportPreview) {
   return preview.issues.length > 0 || preview.zeroPricePartNumbers.length > 0;
 }
 
-export function PartsImport() {
+const timestamp = new Intl.DateTimeFormat("en-IE", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Dublin",
+});
+
+export function PartsImport({ last }: { last: LastImport | null }) {
   const [stage, setStage] = useState<Stage>({ step: "choose" });
   const [pending, startTransition] = useTransition();
   const title = useRef<HTMLHeadingElement>(null);
@@ -32,6 +41,30 @@ export function PartsImport() {
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [stage]);
+
+  function handleError(result: { reason: string; error: string }) {
+    if (result.reason === "sign-in-required" || result.reason === "forbidden") {
+      window.location.replace(result.reason === "forbidden" ? "/garage" : "/");
+      return;
+    }
+    setStage({ step: "choose", error: result.error });
+  }
+
+  function undo(entry: LastImport, reviewToken?: string) {
+    startTransition(async () => {
+      try {
+        const result = await undoLastImport(entry.id, reviewToken);
+        if (!result.ok) return handleError(result);
+        if ("reviewToken" in result) {
+          setStage({ step: "undo", entry, review: result });
+        } else {
+          setStage({ step: "undone", name: entry.fileName, restored: result.restored, removed: result.removed });
+        }
+      } catch {
+        setStage({ step: "choose", error: "Couldn’t verify the last import. Refresh the page to check before trying again." });
+      }
+    });
+  }
 
   function submit(file: File) {
     const problem = fileProblem(file);
@@ -45,11 +78,7 @@ export function PartsImport() {
       try {
         const result = await importParts(form);
         if (!result.ok) {
-          if (result.reason === "sign-in-required" || result.reason === "forbidden") {
-            window.location.replace(result.reason === "forbidden" ? "/garage" : "/");
-            return;
-          }
-          setStage({ step: "choose", error: result.error });
+          handleError(result);
         } else if ("reviewToken" in result) {
           setStage({ step: needsAttention(result) ? "issues" : "review", file, preview: result });
         } else if (stage.step === "review") {
@@ -96,7 +125,7 @@ export function PartsImport() {
               </svg>
               <strong>Drop your CSV file here</strong>
               <span className="file-hint">UTF-8 CSV · Up to 1 MB</span>
-              <span className="primary" role="status">{pending ? "Checking file…" : "Choose CSV file"}</span>
+              <span className="primary" role="status">{pending ? "Please wait…" : "Choose CSV file"}</span>
               <input type="file" aria-label="Choose CSV file" accept=".csv,text/csv" disabled={pending}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -121,6 +150,36 @@ export function PartsImport() {
           </div>
         </>
       )}
+      {stage.step === "choose" && last && (
+        <section className="last-import">
+          <div>
+            <p>Last import · {timestamp.format(last.importedAt)} · {last.staffName}</p>
+            <strong>{last.fileName}</strong> · {last.updated} updated · {last.added} added
+          </div>
+          <button className="secondary" disabled={pending} onClick={() => undo(last)}>Review and undo import</button>
+        </section>
+      )}
+      {stage.step === "undo" && (
+        <>
+          <div className="intro review-intro">
+            <strong>{stage.entry.fileName}</strong>
+            <span>{timestamp.format(stage.entry.importedAt)} · {stage.entry.staffName} · List prices exclude VAT</span>
+          </div>
+          <ReviewUndo review={stage.review} pending={pending}
+            cancel={() => setStage({ step: "choose" })}
+            confirm={() => undo(stage.entry, stage.review.reviewToken)} />
+        </>
+      )}
+      {stage.step === "undone" && (
+        <section className="import-receipt">
+          <p className="intro">{stage.name}</p>
+          <div role="status" className="receipt-totals">
+            <strong>{stage.restored} restored · {stage.removed} removed</strong>
+            <span>Garages will see the updated catalogue on their next search.</span>
+          </div>
+          <button className="secondary" onClick={() => setStage({ step: "choose" })}>Back to imports</button>
+        </section>
+      )}
       {stage.step === "issues" && (
         <CheckIssues preview={stage.preview} cancel={cancel}
           next={() => setStage({ ...stage, step: "review" })} />
@@ -138,7 +197,12 @@ export function PartsImport() {
             <span>{stage.result.added} added · {stage.result.updated} updated · {stage.result.unchanged} unchanged · {stage.result.skipped} skipped</span>
           </div>
           <SkippedParts issues={stage.issues} saved />
-          <button className="secondary" onClick={() => setStage({ step: "choose" })}>Import another file</button>
+          <div className="receipt-actions">
+            <button className="secondary" disabled={pending} onClick={() => setStage({ step: "choose" })}>Import another file</button>
+            {last?.id === stage.result.importId && (
+              <button className="secondary" disabled={pending} onClick={() => undo(last)}>Review and undo import</button>
+            )}
+          </div>
         </section>
       )}
     </div>

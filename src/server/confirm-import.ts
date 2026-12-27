@@ -2,7 +2,14 @@ import { sameReview } from "./review-token";
 import type { Database } from "better-sqlite3";
 import { previewImport, type PreviewError } from "./preview-import";
 
-export type ImportSummary = { ok: true; added: number; updated: number; unchanged: number; skipped: number };
+export type ImportSummary = {
+  ok: true;
+  importId: number;
+  added: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+};
 
 type ImportResult =
   | PreviewError
@@ -56,6 +63,7 @@ export function confirmImport(
 
     return {
       ok: true,
+      importId: Number(history.lastInsertRowid),
       added: newParts.length,
       updated: updates.length,
       unchanged: unchanged.length,

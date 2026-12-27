@@ -46,7 +46,7 @@ npm run test:e2e
 
 The command builds the app, starts its own server on port 3107 and imports the sample through the staff screen. Leave that port free. Each run uses a fresh SQLite file under `.next/` and leaves the demo database alone.
 
-The tests check that two garages opening the same URL get their own prices, that a staff change takes effect on the next search without another sign-in, and that cancelling a 90% price drop leaves the garage’s quote unchanged.
+The three tests check that garages opening the same URL get their own prices, that a staff change takes effect on the next search without another sign-in, and that staff can cancel or undo Friday’s price mistake. The first test also checks that a garage opening the staff page returns to its own search screen.
 
 ## Data model
 
@@ -95,9 +95,17 @@ If a skipped part has a reliable stock count that differs from the catalogue, th
 
 Confirmation saves only the additions and updates shown in the preview. Parts with reported problems, unchanged parts and parts missing from the spreadsheet are left alone. Correct the original file and preview it again to resolve problems.
 
-- A server-generated review token covers the staff session, CSV and entire catalogue in part-number order. The server rebuilds the preview inside a SQLite write transaction. If the file or catalogue differs, staff must review again.
+- A server-generated review token covers the staff session, filename, CSV, catalogue in part-number order and latest import status. The server rebuilds the preview inside a SQLite write transaction. If the file or catalogue differs, staff must review again.
 - If any planned write fails or silently affects no part, the whole import rolls back. No partial changes are saved. A successful confirmation reports how many parts were added, updated, unchanged and skipped.
-- This local app assumes one server process and a catalogue small enough to compare in memory. Restarting the process invalidates outstanding previews. There is no automatic undo after confirmation. A new reviewed file can correct a price, description or stock count. Imports never delete parts.
+- This local app assumes one server process and a catalogue small enough to compare in memory. Restarting the process invalidates outstanding previews. An upload never deletes missing parts.
+
+### Undo the last import
+
+If the wrong file was saved, staff can choose **Review and undo import** on the confirmation screen or under **Last import**. Check the prices, descriptions and quantities to restore and the new parts to remove. Cancel leaves everything as it is. **Undo import** reverses the whole file. For a single error among otherwise correct changes, upload a corrected spreadsheet instead.
+
+Try saving the Friday example after the sample file. River’s next battery search shows €10.08. Undo the Friday import and the same garage sees €100.80 on its next search. Undo cannot retract a price already seen.
+
+SQLite records the filename, staff account, time and changed parts in the same transaction as the import. The server checks staff access and the exact reviewed import again before undo. If a newer import was saved, the file was already undone or any affected part no longer matches, the entire reversal is refused. Restoring parts, removing additions and recording who undid the import and when all succeed or fail together. Accounts, sessions and price levels are untouched. Only the latest successful import is eligible. Undo never makes an earlier file eligible.
 
 ## Garage price lookup
 

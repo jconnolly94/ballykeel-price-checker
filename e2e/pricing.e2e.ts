@@ -38,6 +38,11 @@ test("the same URL returns only the signed-in garage's own price", async ({ page
   await signIn(page, "river");
   await signIn(bay, "bay");
 
+  await page.goto("/staff");
+  await expect(page).toHaveURL("/garage");
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  expect(await page.content()).not.toMatch(/parts\.csv|Review and undo import|import_history/);
+
   for (const [garage, expected] of [[page, "€8.96"], [bay, "€7.96"]] as const) {
     const response = await garage.goto(url);
     await expect(garage.getByText(expected, { exact: true })).toBeVisible();
@@ -72,7 +77,7 @@ test("a level change affects only that garage on its next search without signing
   await river.close();
 });
 
-test("cancelling Friday's 90% drop keeps the original battery price", async ({ page, browser, baseURL }) => {
+test("Friday’s price is safe on cancel and recoverable after a mistaken save", async ({ page, browser, baseURL }) => {
   const river = await browser.newPage({ baseURL });
   await signIn(river, "river");
   await search(river, "BAT-0075", "€100.80");
@@ -85,6 +90,17 @@ test("cancelling Friday's 90% drop keeps the original battery price", async ({ p
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Import cancelled. No changes were saved.")).toBeVisible();
 
+  await search(river, "BAT-0075", "€100.80");
+
+  await page.getByLabel("Choose CSV file").setInputFiles("examples/friday-mistake.csv");
+  await page.getByRole("button", { name: "Save 1 change" }).click();
+  await expect(page.getByRole("heading", { name: "Catalogue updated" })).toBeVisible();
+  await search(river, "BAT-0075", "€10.08");
+
+  await page.getByRole("button", { name: "Review and undo import" }).click();
+  await expect(battery).toContainText("€112.00");
+  await page.getByRole("button", { name: "Undo import", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Import undone" })).toBeVisible();
   await search(river, "BAT-0075", "€100.80");
   await river.close();
 });

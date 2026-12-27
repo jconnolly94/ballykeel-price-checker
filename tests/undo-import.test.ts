@@ -26,10 +26,12 @@ function catalogue() {
 function save(file = csv) {
   const preview = previewImport(db, staff, file);
   if (!preview.ok) throw new Error(preview.error);
-  expect(confirmImport(db, staff, file, preview.reviewToken).ok).toBe(true);
+  const receipt = confirmImport(db, staff, file, preview.reviewToken);
+  if (!receipt.ok) throw new Error(receipt.error);
   const latest = lastImport(db, staff);
   if (!latest.ok || !latest.last) throw new Error("Missing import");
-  const review = reviewUndo(db, staff, latest.last.id);
+  expect(receipt.importId).toBe(latest.last.id);
+  const review = reviewUndo(db, staff, receipt.importId);
   if (!review.ok) throw new Error(review.error);
   return { id: latest.last.id, token: review.reviewToken };
 }

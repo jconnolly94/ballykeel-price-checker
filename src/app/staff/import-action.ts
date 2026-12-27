@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { reviewUndo, undoImport } from "../../server/undo-import";
 import { confirmImport } from "../../server/confirm-import";
 import { requireStaff } from "../../server/permissions";
 import { previewImport } from "../../server/preview-import";
@@ -31,5 +33,18 @@ export async function importParts(form: FormData) {
   // Both operations read the original file. Never accept a list of changes from the browser.
   const review = form.get("reviewToken");
   if (review === null) return previewImport(db, token, csv, file.name);
-  return confirmImport(db, token, csv, typeof review === "string" ? review : "", file.name);
+  const result = confirmImport(db, token, csv, typeof review === "string" ? review : "", file.name);
+  if (result.ok) revalidatePath("/staff");
+  return result;
+}
+
+export async function undoLastImport(id: number, reviewToken?: string) {
+  const db = getDb();
+  const token = await sessionToken();
+  const result = reviewToken === undefined
+    ? reviewUndo(db, token, id)
+    : undoImport(db, token, id, reviewToken);
+  // Refresh the last-import panel after undo or when another save replaced it.
+  if ("restored" in result || (!result.ok && result.reason === "unavailable")) revalidatePath("/staff");
+  return result;
 }

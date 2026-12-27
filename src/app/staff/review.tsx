@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Part } from "../../server/parse-parts";
+import type { UndoReview } from "../../server/undo-import";
 import type { ImportPreview } from "../../server/preview-import";
 import { priceChange } from "./price-change";
 
@@ -68,7 +69,9 @@ export function SkippedParts({ issues, saved = false }: { issues: ImportPreview[
 
 type Entry = Part | ImportPreview["updates"][number];
 
-function PartTable({ items }: { items: Entry[] }) {
+function PartTable({ items, undo = false }: { items: Entry[]; undo?: boolean }) {
+  const price = undo ? "Restored price" : "New price";
+  const stock = undo ? "Restored stock" : "New stock";
   const changes = "proposed" in items[0];
   return (
     <table className={changes ? "part-comparison updates" : "part-comparison"}>
@@ -76,10 +79,10 @@ function PartTable({ items }: { items: Entry[] }) {
         <tr>
           <th>Part</th>
           {changes && <th>Current price</th>}
-          <th>{changes ? "New price" : "List price"}</th>
+          <th>{changes ? price : "List price"}</th>
           {changes && <th>Change</th>}
           {changes && <th>Current stock</th>}
-          <th>{changes ? "New stock" : "Stock"}</th>
+          <th>{changes ? stock : "Stock"}</th>
         </tr>
       </thead>
       <tbody>
@@ -98,7 +101,7 @@ function PartTable({ items }: { items: Entry[] }) {
                 </div>
               </th>
               {old && <td data-label="Current price">{money.format(old.listPriceCents / 100)}</td>}
-              <td data-label={old ? "New price" : "List price"}
+              <td data-label={old ? price : "List price"}
                 data-changed={old && old.listPriceCents !== part.listPriceCents}
                 className={part.listPriceCents === 0 ? "zero-price" : undefined}>
                 <strong>{money.format(part.listPriceCents / 100)}</strong>
@@ -111,7 +114,7 @@ function PartTable({ items }: { items: Entry[] }) {
                 </td>
               )}
               {old && <td data-label="Current stock">{count(old.stock)}</td>}
-              <td data-label={old ? "New stock" : "Stock"} data-changed={old && old.stock !== part.stock}>
+              <td data-label={old ? stock : "Stock"} data-changed={old && old.stock !== part.stock}>
                 <strong>{count(part.stock)}</strong>
                 {part.stock === 0 && <span className="stock-note sold-out">Out of stock</span>}
                 {old?.stock === 0 && part.stock > 0 && <span className="stock-note">In stock</span>}
@@ -121,6 +124,38 @@ function PartTable({ items }: { items: Entry[] }) {
         })}
       </tbody>
     </table>
+  );
+}
+
+type UndoProps = {
+  review: UndoReview;
+  pending: boolean;
+  cancel: () => void;
+  confirm: () => void;
+};
+
+export function ReviewUndo({ review, pending, cancel, confirm }: UndoProps) {
+  const { restore, remove } = review;
+  return (
+    <div className="review-sheet">
+      <Group items={restore} title={count(restore.length) + " to restore"} expanded>
+        {(items) => <PartTable items={items} undo />}
+      </Group>
+      <Group items={remove} title={count(remove.length) + " to remove"} expanded>
+        {(items) => <PartTable items={items} />}
+      </Group>
+      <footer className="review-actions undo-actions">
+        <p>
+          <strong>This undoes the entire import.</strong>
+          {remove.length > 0 && " Removed parts will disappear from garage searches."}
+          {restore.length + remove.length > 1 && " To fix a single price, upload a corrected file instead."}
+        </p>
+        <button className="secondary" disabled={pending} onClick={cancel}>Cancel</button>
+        <button className="undo-confirm" disabled={pending} onClick={confirm}>
+          {pending ? "Undoing…" : "Undo import"}
+        </button>
+      </footer>
+    </div>
   );
 }
 
