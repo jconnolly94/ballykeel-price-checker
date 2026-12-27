@@ -43,6 +43,11 @@ test("the same URL returns only the signed-in garage's own price", async ({ page
   await expect(page.getByRole("searchbox")).toBeVisible();
   expect(await page.content()).not.toMatch(/parts\.csv|Review and undo import|import_history/);
 
+  await page.goto("/staff/catalogue?q=BAT-0075&role=staff");
+  await expect(page).toHaveURL("/garage");
+  await expect(page.getByRole("link", { name: "Catalogue" })).toHaveCount(0);
+  expect(await page.content()).not.toMatch(/€112\.00|listPriceCents|6 in stock/);
+
   for (const [garage, expected] of [[page, "€8.96"], [bay, "€7.96"]] as const) {
     const response = await garage.goto(url);
     await expect(garage.getByText(expected, { exact: true })).toBeVisible();
@@ -97,10 +102,20 @@ test("Friday’s price is safe on cancel and recoverable after a mistaken save",
   await expect(page.getByRole("heading", { name: "Catalogue updated" })).toBeVisible();
   await search(river, "BAT-0075", "€10.08");
 
+  await page.getByRole("link", { name: "Catalogue" }).click();
+  const entry = page.getByRole("listitem").filter({ hasText: "BAT-0075" });
+  await expect(entry).toContainText("€11.20");
+  await expect(entry).toContainText("6 in stock");
+  await expect(page.getByRole("listitem")).toHaveCount(4); // The file only contained the battery.
+  await expect(page.getByText("Out of stock (0)")).toBeVisible();
+
+  await page.getByRole("link", { name: "Parts import" }).click();
   await page.getByRole("button", { name: "Review and undo import" }).click();
   await expect(battery).toContainText("€112.00");
   await page.getByRole("button", { name: "Undo import", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Import undone" })).toBeVisible();
+  await page.getByRole("link", { name: "Catalogue" }).click();
+  await expect(entry).toContainText("€112.00");
   await search(river, "BAT-0075", "€100.80");
   await river.close();
 });

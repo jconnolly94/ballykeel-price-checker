@@ -73,10 +73,10 @@ input {
 .account button:hover { background: #27485f; }
 .account button:focus-visible { outline-color: var(--gold); }
 .workspace { padding-block: 42px; }
-@media (max-width: 850px) {
+@media (max-width: 960px) {
   .top-bar .container:has(.staff-nav) { flex-wrap: wrap; gap: 10px; padding-bottom: 0; }
-  .staff-nav { order: 1; width: 100%; }
-  .staff-nav a { text-align: center; flex: 1; }
+  .staff-nav { order: 1; width: 100%; gap: 6px; }
+  .staff-nav a { text-align: center; flex: 1 0 auto; }
 }
 @media (max-width: 745px) {
   .sign-in-page { padding: 18px; }
@@ -94,6 +94,7 @@ input {
   .workspace { padding-block: 28px; }
 }
 @media (max-width: 385px) {
+  .staff-nav { font-size: .875rem; }
   .art-panel { background-image: none; }
   .sign-in-panel { padding: 26px 20px; }
 }

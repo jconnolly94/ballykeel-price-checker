@@ -1,0 +1,19 @@
+.catalogue .search-summary h2 { white-space: normal; overflow-wrap: anywhere; }
+.catalogue .matches li { padding-block: 14px; }
+.catalogue .matches span { font-variant-numeric: tabular-nums; }
+.catalogue .unavailable { color: #962e19; }
+.catalogue .trade-price strong { font-size: 1.4rem; }
+.catalogue-pages {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-top: 16px; font-size: .9375rem;
+}
+.catalogue-pages :is(a, span) {
+  border-radius: 7px; padding: 10px 15px; border: 1px solid var(--line); background: white;
+  text-align: center; min-width: 90px; font-weight: 650; color: var(--navy); text-decoration: none;
+}
+.catalogue-pages a:hover { background: #e2eaf1; }
+.catalogue-pages span { opacity: .48; }
+@media (max-width: 745px) {
+  .catalogue .matches li { padding-block: 12px; }
+  .catalogue-pages :is(a, span) { min-width: 72px; padding-inline: 8px; }
+}

@@ -1,5 +1,5 @@
-.garage { max-width: 880px; }
-.garage form { margin-top: 24px; }
+.part-lookup { max-width: 880px; }
+.part-lookup form { margin-top: 24px; }
 .search-bar, .search-summary, .matches span {
   display: flex; align-items: center; gap: 10px;
 }
@@ -32,13 +32,13 @@
   letter-spacing: -.035em; color: var(--navy); margin-right: 3px;
 }
 @media (max-width: 745px) {
-  .garage form { margin-top: 18px; }
+  .part-lookup form { margin-top: 18px; }
   .search-bar button { padding-inline: 17px; }
   .search-bar svg { display: none; }
   .search-bar input { padding-inline: 10px; }
   .search-summary { margin-top: 16px; }
   .matches { margin-top: 6px; }
-  .matches li { grid-template-columns: auto 1fr; gap: 14px 8px; padding: 16px; }
+  .matches li { grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 14px 8px; padding: 16px; }
   .part { grid-column: 1 / -1; }
   .trade-price strong { display: block; margin: 0; }
 }

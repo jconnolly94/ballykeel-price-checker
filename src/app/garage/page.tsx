@@ -3,9 +3,8 @@ import { searchParts } from "../../server/search-parts";
 import { getDb, requireAccount, sessionToken } from "../../server/web-session";
 import { AccountHeader } from "../account-header";
 import { RefreshOnReturn } from "./refresh-on-return";
-import "./garage.css";
+import { PartSearch, PartResult } from "../part-lookup";
 
-const money = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
 export default async function GaragePage({ searchParams }: Props) {
@@ -25,24 +24,10 @@ export default async function GaragePage({ searchParams }: Props) {
   return (
     <>
       <AccountHeader name={garage.displayName} />
-      <main className="container workspace garage">
+      <main className="container workspace part-lookup">
         <p className="eyebrow">Trade account</p>
         <h1>Parts &amp; prices</h1>
-        <form action="/garage" method="get" role="search">
-          <label htmlFor="part-search">Search by part number or description</label>
-          <div className="search-bar">
-            <input id="part-search" type="search" name="q" defaultValue={term}
-              placeholder="e.g. FLT-0310 or Toyota" autoComplete="off"
-              autoCapitalize="none" spellCheck={false} enterKeyHint="search" />
-            <button type="submit" className="primary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
-              </svg>
-              Search
-            </button>
-          </div>
-        </form>
+        <PartSearch action="/garage" term={term} />
 
         {!term ? (
           <p className="search-hint">Enter a few letters or digits to see your price and availability.</p>
@@ -77,22 +62,8 @@ async function renderResults(term: string) {
       ) : (
         <ul className="matches">
           {parts.map((part) => (
-            <li key={part.partNumber}>
-              <div className="part">
-                <strong>{part.partNumber}</strong>
-                <p>{part.description}</p>
-              </div>
-              <span className={part.inStock ? "available" : "unavailable"}>
-                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                  <circle cx="10" cy="10" r="10" fill="currentColor" />
-                  <path d={part.inStock ? "m5 10 3 3 7-7" : "M5 10h10"} fill="none" stroke="white" strokeWidth="2" />
-                </svg>
-                {part.inStock ? "In stock" : "Out of stock"}
-              </span>
-              <div className="trade-price">
-                <strong>{money.format(part.priceCents / 100)}</strong> ex VAT
-              </div>
-            </li>
+            <PartResult key={part.partNumber} partNumber={part.partNumber} description={part.description}
+              priceCents={part.priceCents} stock={part.inStock} />
           ))}
         </ul>
       )}

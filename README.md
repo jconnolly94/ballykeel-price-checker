@@ -107,6 +107,12 @@ Try saving the Friday example after the sample file. River’s next battery sear
 
 SQLite records the filename, staff account, time and changed parts in the same transaction as the import. The server checks staff access and the exact reviewed import again before undo. If a newer import was saved, the file was already undone or any affected part no longer matches, the entire reversal is refused. Restoring parts, removing additions and recording who undid the import and when all succeed or fail together. Accounts, sessions and price levels are untouched. Only the latest successful import is eligible. Undo never makes an earlier file eligible.
 
+## Staff catalogue
+
+Open **Catalogue** to view the current parts, including parts absent from the last upload. The read-only list shows ten parts per page in part-number order, with list prices excluding VAT and exact stock. Opening it after an import or undo reads the updated catalogue from SQLite.
+
+Search by any part of a number or description. Both staff and garage searches ignore case, including accented letters such as the ë in Citroën. The server checks staff permission before fetching list prices or stock counts. A garage opening the catalogue URL returns to its own search page.
+
 ## Garage price lookup
 
 A signed-in garage can search by all or part of a part number or description. An exact part number comes first. The service returns up to 50 matches and tells the caller when a narrower search would help. An empty search returns no parts.
