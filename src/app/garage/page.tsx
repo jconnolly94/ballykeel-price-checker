@@ -24,10 +24,10 @@ export default async function GaragePage({ searchParams }: Props) {
         <p className="eyebrow">Trade account</p>
         <h1>Parts &amp; prices</h1>
         <form action="/garage" method="get" role="search">
-          <label htmlFor="part-search">Part number or description</label>
+          <label htmlFor="part-search">Search by part number or description</label>
           <div className="search-bar">
             <input id="part-search" type="search" name="q" defaultValue={term}
-              placeholder="e.g. FLT or oil filter" autoComplete="off"
+              placeholder="e.g. FLT-0310 or Toyota" autoComplete="off"
               autoCapitalize="none" spellCheck={false} enterKeyHint="search" />
             <button type="submit" className="primary">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
