@@ -9,7 +9,6 @@ export default async function StaffPage() {
     <>
       <AccountHeader name={staff.displayName} />
       <main className="container workspace">
-        <p className="eyebrow">Staff · Parts catalogue</p>
         <PartsImport />
       </main>
     </>

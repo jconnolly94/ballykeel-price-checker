@@ -5,12 +5,23 @@ import type { ImportPreview } from "../../server/preview-import";
 import type { ImportSummary } from "../../server/confirm-import";
 import { importParts } from "./import-action";
 import { fileProblem } from "./upload";
-import { Review, SkippedParts } from "./review";
+import { CheckIssues, Review, SkippedParts } from "./review";
 
 type Stage =
   | { step: "choose"; error?: string; cancelled?: boolean }
-  | { step: "review"; file: File; preview: ImportPreview }
+  | { step: "issues" | "review"; file: File; preview: ImportPreview }
   | { step: "saved"; name: string; result: ImportSummary; issues: ImportPreview["issues"] };
+
+const headings = {
+  choose: "Import parts",
+  issues: "Check these parts",
+  review: "Review changes",
+  saved: "Catalogue updated",
+};
+
+function needsAttention(preview: ImportPreview) {
+  return preview.issues.length > 0 || preview.zeroPricePartNumbers.length > 0;
+}
 
 export function PartsImport() {
   const [stage, setStage] = useState<Stage>({ step: "choose" });
@@ -40,7 +51,7 @@ export function PartsImport() {
           }
           setStage({ step: "choose", error: result.error });
         } else if ("reviewToken" in result) {
-          setStage({ step: "review", file, preview: result });
+          setStage({ step: needsAttention(result) ? "issues" : "review", file, preview: result });
         } else if (stage.step === "review") {
           setStage({ step: "saved", name: file.name, result, issues: stage.preview.issues });
         }
@@ -53,11 +64,22 @@ export function PartsImport() {
     });
   }
 
+  const hasIssues = (stage.step === "issues" || stage.step === "review") && needsAttention(stage.preview);
+  const twoSteps = hasIssues && (stage.preview.newParts.length > 0 || stage.preview.updates.length > 0);
+  const cancel = () => setStage({ step: "choose", cancelled: true });
+
   return (
     <div className="parts-import" aria-busy={pending}>
-      <h1 tabIndex={-1} ref={title}>
-        {stage.step === "choose" ? "Import parts" : stage.step === "review" ? "Review changes" : "Catalogue updated"}
-      </h1>
+      <p className="eyebrow">
+        {twoSteps ? "Step " + (stage.step === "issues" ? 1 : 2) + " of 2" : "Staff · Parts catalogue"}
+      </p>
+      <h1 tabIndex={-1} ref={title}>{headings[stage.step]}</h1>
+      {(stage.step === "issues" || stage.step === "review") && (
+        <div className="intro review-intro">
+          <strong>{stage.file.name}</strong>
+          <span>Nothing saved yet{stage.step === "review" && " · List prices exclude VAT"}</span>
+        </div>
+      )}
       {stage.step === "choose" && (
         <>
           <p className="intro">Check prices and stock before you save anything to the catalogue.</p>
@@ -99,9 +121,14 @@ export function PartsImport() {
           </div>
         </>
       )}
+      {stage.step === "issues" && (
+        <CheckIssues preview={stage.preview} cancel={cancel}
+          next={() => setStage({ ...stage, step: "review" })} />
+      )}
       {stage.step === "review" && (
-        <Review name={stage.file.name} preview={stage.preview} pending={pending}
-          cancel={() => setStage({ step: "choose", cancelled: true })} save={() => submit(stage.file)} />
+        <Review preview={stage.preview} pending={pending} cancel={cancel}
+          back={hasIssues ? () => setStage({ ...stage, step: "issues" }) : undefined}
+          save={() => submit(stage.file)} />
       )}
       {stage.step === "saved" && (
         <section className="import-receipt">

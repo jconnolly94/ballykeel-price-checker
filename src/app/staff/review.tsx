@@ -50,7 +50,7 @@ export function SkippedParts({ issues, saved = false }: { issues: ImportPreview[
     <Group title={title} items={issues} warning="skipped" expanded>
       {(items) => (
         <>
-          <p>Existing prices and stock stay unchanged. Fix and re-upload the CSV.</p>
+          <p>Existing prices and stock stay unchanged. Make corrections in the original spreadsheet.</p>
           <ul className="issues">
             {items.map((issue, index) => (
               <li key={index}>
@@ -115,64 +115,80 @@ function PartTable({ items }: { items: Entry[] }) {
   );
 }
 
+function changes(total: number) {
+  return count(total) + (total === 1 ? " change" : " changes");
+}
+
+type CheckProps = { preview: ImportPreview; cancel: () => void; next: () => void };
+
+export function CheckIssues({ preview, cancel, next }: CheckProps) {
+  const { updates, newParts, unchanged, issues, zeroPricePartNumbers } = preview;
+  const total = updates.length + newParts.length;
+  const zeros = zeroPricePartNumbers.length;
+  return (
+    <div className="review-sheet issue-sheet">
+      <SkippedParts issues={issues} />
+      <Group items={zeroPricePartNumbers} warning="zero" expanded
+        title={zeros === 1 ? "Check the €0.00 price" : "Check " + count(zeros) + " prices of €0.00"}>
+        {(numbers) => (
+          <p>
+            <strong className="part-numbers">{numbers.join(" · ")}</strong>
+            Garages will see €0.00 for {zeros === 1 ? "this part" : "these parts"}.
+            {total > 0 && " Continue only if that’s correct."}
+          </p>
+        )}
+      </Group>
+      <footer className="review-actions">
+        <p>
+          {total ? "You can still cancel after reviewing the changes." : "There are no changes to save."}
+          {!total && unchanged.length > 0 && " " + count(unchanged.length) + " unchanged."}
+        </p>
+        <button className="secondary" onClick={cancel}>Choose another file</button>
+        {total > 0 && <button className="primary" onClick={next}>
+          Review {changes(total)} <span aria-hidden="true">→</span>
+        </button>}
+      </footer>
+    </div>
+  );
+}
+
 type ReviewProps = {
-  name: string;
   preview: ImportPreview;
   pending: boolean;
   cancel: () => void;
+  back?: () => void;
   save: () => void;
 };
 
-export function Review({ name, preview, pending, cancel, save }: ReviewProps) {
+export function Review({ preview, pending, cancel, back, save }: ReviewProps) {
   const { updates, newParts, unchanged, issues, zeroPricePartNumbers } = preview;
   const total = updates.length + newParts.length;
-  const changes = count(total) + (total === 1 ? " change" : " changes");
   // The preview also flags €0.00 prices already in the catalogue.
   const zeroChanges = zeroPricePartNumbers.length - unchanged.filter((part) => part.listPriceCents === 0).length;
   return (
-    <>
-      <div className="intro review-intro">
-        <strong>
-          <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="M2 1h7l5 5v11H2zM9 1v5h5M5 10h6m-6 3h6" />
-          </svg>
-          {name}
-        </strong>
-        <span>No changes saved yet. List prices exclude VAT.</span>
-      </div>
-      <div className="review-warnings">
-        <SkippedParts issues={issues} />
-        <Group items={zeroPricePartNumbers} warning="zero" expanded
-          title={"Check " + count(zeroPricePartNumbers.length) + (zeroPricePartNumbers.length === 1 ? " price" : " prices") + " of €0.00"}>
-          {(numbers) => (
-            <>
-              <p><strong>Garages will see €0.00.</strong> Save only if this price is correct.</p>
-              <p className="part-numbers">{numbers.join(" · ")}</p>
-            </>
-          )}
-        </Group>
-      </div>
-      <div className="review-sheet">
-        <Group items={updates} title={count(updates.length) + " to update"} expanded={updates.length <= pageSize}>
-          {(items) => <PartTable items={items} />}
-        </Group>
-        <Group items={newParts} title={count(newParts.length) + " to add"} expanded={!updates.length && newParts.length <= pageSize}>
-          {(items) => <PartTable items={items} />}
-        </Group>
-        <Group items={unchanged} title={count(unchanged.length) + " unchanged"}>
-          {(items) => <PartTable items={items} />}
-        </Group>
-        <footer className="review-actions">
-          <p>
-            {total ? "Only additions and updates will be saved." : "There are no changes to save."}
-            {zeroChanges > 0 && <strong> Includes {count(zeroChanges)} at €0.00.</strong>}
-          </p>
-          <button className="secondary" disabled={pending} onClick={cancel}>{total ? "Cancel" : "Choose another file"}</button>
-          {total > 0 && <button className="primary" disabled={pending} onClick={save}>
-            {pending ? "Saving…" : "Save " + changes}
-          </button>}
-        </footer>
-      </div>
-    </>
+    <div className="review-sheet">
+      <Group items={updates} title={count(updates.length) + " to update"} expanded={updates.length <= pageSize}>
+        {(items) => <PartTable items={items} />}
+      </Group>
+      <Group items={newParts} title={count(newParts.length) + " to add"} expanded={!updates.length && newParts.length <= pageSize}>
+        {(items) => <PartTable items={items} />}
+      </Group>
+      <Group items={unchanged} title={count(unchanged.length) + " unchanged"}>
+        {(items) => <PartTable items={items} />}
+      </Group>
+      <footer className="review-actions">
+        <p>
+          {!total && "There are no changes to save."}
+          {total > 0 && !back && "Only additions and updates will be saved."}
+          {issues.length > 0 && count(issues.length) + (issues.length === 1 ? " part" : " parts") + " will be skipped."}
+          {zeroChanges > 0 && <strong> {changes(zeroChanges)} at €0.00.</strong>}
+        </p>
+        {back && <button className="back" disabled={pending} onClick={back}>Back to issues</button>}
+        <button className="secondary" disabled={pending} onClick={cancel}>{total ? "Cancel" : "Choose another file"}</button>
+        {total > 0 && <button className="primary" disabled={pending} onClick={save}>
+          {pending ? "Saving…" : "Save " + changes(total)}
+        </button>}
+      </footer>
+    </div>
   );
 }

@@ -55,7 +55,7 @@ SQLite stores the token hash, account ID and expiry. Each lookup checks the time
 
 ## Parts CSV
 
-Sign in as staff and choose or drop a UTF-8 CSV up to 1 MB. This limit keeps the in-memory preview small. Review the file name, warnings and proposed changes. Expand a group to review ten parts at a time. Cancel to leave the catalogue untouched or select **Save changes** to apply the additions and updates. The confirmation shows the totals and any parts still needing correction.
+Sign in as staff and choose or drop a UTF-8 CSV up to 1 MB. This limit keeps the in-memory preview small. If any parts will be skipped or have a zero price, check these first. Choose another file to correct the spreadsheet or continue to **Review changes**. Clean files go straight to review. Expand a group to review ten parts at a time. Moving between issues and review saves nothing. Only **Save** applies the additions and updates. The confirmation shows the totals and any parts still needing correction.
 
 [The sample file](examples/parts.csv) contains four usable parts and two parts to correct. BRK-1042 has conflicting prices and EXH-7710 has no price. Fix the original spreadsheet before uploading it again.
 
