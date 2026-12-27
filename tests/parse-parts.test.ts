@@ -20,7 +20,7 @@ describe("parsePartsCsv", () => {
   ])("keeps valid parts before and after a malformed entry: %s", (badPart) => {
     const { parts, issues } = parseReadable([header, filter, badPart, wiper].join("\n"));
     expect(parts.map((part) => part.partNumber)).toEqual(["FLT-0310", "WPR-2400"]);
-    expect(issues).toEqual([{ partNumber: "EXH-7710", message: expect.any(String) }]);
+    expect(issues).toMatchObject([{ partNumber: "EXH-7710", message: expect.any(String) }]);
   });
 
   it("accepts four parts from the supplied file and explains both problems", () => {
@@ -34,7 +34,7 @@ describe("parsePartsCsv", () => {
     expect(parts[2]).toMatchObject({ listPriceCents: 1420, stock: 0 });
     expect(issues).toEqual([
       { partNumber: "BRK-1042", message: expect.stringMatching(/more than once/i) },
-      { partNumber: "EXH-7710", message: expect.stringMatching(/missing list price/i) },
+      { partNumber: "EXH-7710", message: expect.stringMatching(/missing list price/i), submittedStock: 15 },
     ]);
   });
 

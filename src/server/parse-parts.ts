@@ -23,7 +23,7 @@ const partSchema = z.object({
 });
 
 export type Part = z.infer<typeof partSchema>;
-export type PartIssue = { partNumber: string | null; message: string };
+export type PartIssue = { partNumber: string | null; message: string; submittedStock?: number };
 
 type ParseResult =
   | { ok: false; error: string }
@@ -93,8 +93,13 @@ export function parsePartsCsv(csv: string): ParseResult {
       listPriceCents: fields[priceIndex].trim(),
       stock: fields[stockIndex].trim(),
     });
-    if (part.success) parts.push(part.data);
-    else issues.push({ partNumber, message: part.error.issues[0].message });
+    if (part.success) {
+      parts.push(part.data);
+    } else {
+      // Only a single, correctly shaped entry can supply a reliable stock comparison.
+      const stock = partSchema.shape.stock.safeParse(fields[stockIndex].trim());
+      issues.push({ partNumber, message: part.error.issues[0].message, submittedStock: stock.data });
+    }
   }
 
   return { ok: true, parts, issues };

@@ -13,7 +13,7 @@ export type ImportPreview = {
   updates: { current: Part; proposed: Part }[];
   unchanged: Part[];
   zeroPricePartNumbers: string[];
-  issues: PartIssue[];
+  issues: (PartIssue & { stockWarning?: string })[];
 };
 
 export type PreviewError = AccessDenied | { ok: false; reason: "invalid-file"; error: string };
@@ -61,5 +61,16 @@ export function previewImport(
     }
   }
 
-  return { ok: true, reviewToken, newParts, updates, unchanged, zeroPricePartNumbers, issues: parsed.issues };
+  const issues = parsed.issues.map((issue) => {
+    const current = issue.partNumber && byNumber.get(issue.partNumber);
+    if (!current || issue.submittedStock === undefined || issue.submittedStock === current.stock) return issue;
+
+    const availability = current.stock > 0 ? "In stock" : "Out of stock";
+    const stockWarning = `The spreadsheet shows ${issue.submittedStock} in stock. ` +
+      `The catalogue will keep ${current.stock} at €${(current.listPriceCents / 100).toFixed(2)}. ` +
+      `Garages will still see “${availability}”.`;
+    return { ...issue, stockWarning };
+  });
+
+  return { ok: true, reviewToken, newParts, updates, unchanged, zeroPricePartNumbers, issues };
 }

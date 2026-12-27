@@ -45,6 +45,8 @@ The preview compares each valid part with the catalogue by part number. It shows
 
 ### Confirming an import
 
+If a skipped part has a reliable stock count that differs from the catalogue, the preview warns staff which quantity and list price will remain and whether garages will see it as in stock. A missing price prevents the entire part from being updated, even if its stock has dropped to zero.
+
 Confirmation saves only the additions and updates shown in the preview. Parts with reported problems, unchanged parts and parts missing from the spreadsheet are left alone. Correct the original file and preview it again to resolve problems.
 
 - A server-generated review token covers the staff session, CSV and entire catalogue in part-number order. The server rebuilds the preview inside a SQLite write transaction. If the file or catalogue differs, staff must review again.
