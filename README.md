@@ -84,7 +84,7 @@ Confirmation saves only the additions and updates shown in the preview. Parts wi
 
 A signed-in garage can search by all or part of a part number or description. An exact part number comes first. The service returns up to 50 matches and tells the caller when a narrower search would help. An empty search returns no parts.
 
-The server takes the garage and its current price level from the session and database. It reads only the search text from the query. A match includes the part number, description, the garage’s own ex-VAT price and whether it is in stock. No account data, list price or alternative prices are included.
+The server takes the garage and its current price level from the session and database. It reads only the search text from the query. A match includes the part number, description, the garage’s own ex-VAT price and whether it is in stock. To protect Ballykeel’s commercial terms, garage results omit the list price, price level, discount percentage and other garages’ prices. A percentage alongside the final price would let a garage estimate the underlying list price.
 
 Bronze receives 10% off, Silver 15% and Gold 20%. We round the discounted price once to the nearest cent, rounding half a cent up. For a €9.95 oil filter, Bronze pays €8.96, Silver €8.46 and Gold €7.96.
 
@@ -94,4 +94,4 @@ To check isolation with the sample file and initial levels, sign in as `river` a
 
 Sign in as staff, open **Price levels** and type any part of the garage name. Matches narrow as you type. You can also browse ten garages at a time. Choose the new level beside the garage and select **Save**. The selector shows the discount off list price. Check the saved level under the garage name.
 
-Only staff can list garages or change a price level. The server checks staff access again on save and updates only the selected garage. Its next search uses the new level without a fresh sign-in. A price already on screen stays there until the garage searches again or refreshes.
+Only staff can list garages or change a price level. The server checks staff access again on save and updates only the selected garage. Its next search uses the new level without a fresh sign-in. Returning to a hidden garage tab refreshes the last submitted search. Any text still being typed stays in the input. A continuously visible page does not poll for changes.

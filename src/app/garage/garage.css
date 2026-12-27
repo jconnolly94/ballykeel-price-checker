@@ -8,8 +8,8 @@
 .search-bar button { min-height: 54px; padding-inline: 28px; }
 .search-hint { color: var(--muted); margin-top: 12px; }
 .search-summary { justify-content: space-between; margin-top: 24px; }
-.search-summary h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
-.search-summary a { padding-block: 11px; color: #235a80; text-underline-offset: 3px; }
+.search-summary h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.search-summary a { flex: none; padding-block: 11px; color: #235a80; text-underline-offset: 3px; }
 .search-summary + .search-hint { margin-top: 0; }
 .matches {
   margin: 10px 0 0; padding: 0; list-style: none; background: white;

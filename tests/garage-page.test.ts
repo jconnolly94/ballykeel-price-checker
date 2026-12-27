@@ -27,7 +27,7 @@ it("renders only the signed-in garage's price even when the URL names a Gold gar
 
     expect(html).toContain("Oil filter");
     expect(html.match(/€[\d.,]+/g)).toEqual(["€8.96"]);
-    expect(html).not.toMatch(/Garage B|Gold|Silver|Bronze|listPriceCents|priceLevel|9\.95|8\.46|7\.96/);
+    expect(html).not.toMatch(/Garage B|Gold|Silver|Bronze|listPriceCents|priceLevel|discountPercent|(?:10|15|20)%|9\.95|8\.46|7\.96/);
   } finally {
     db.close();
   }
