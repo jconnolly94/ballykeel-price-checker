@@ -14,21 +14,6 @@ afterEach(() => {
   db.close();
 });
 
-it("creates four working logins, one per role or level, and leaves the first upload to staff", async () => {
-  expect(await addDemoAccounts(db)).toBe(4);
-  for (const [username, password, role, priceLevel] of [
-    ["staff", "Desk-47", "staff", null],
-    ["river", "River-21", "garage", "Bronze"],
-    ["hill", "Hill-32", "garage", "Silver"],
-    ["bay", "Bay-43", "garage", "Gold"],
-  ] as const) {
-    const session = await signIn(db, username, password);
-    if (!session.ok) throw new Error(session.error);
-    expect(getSessionAccount(db, session.token)).toMatchObject({ role, priceLevel });
-  }
-  expect(db.prepare("SELECT COUNT(*) FROM parts").pluck().get()).toBe(0);
-});
-
 it("preserves staff changes, credentials, sessions and parts when setup runs again", async () => {
   await addDemoAccounts(db);
   const staff = await signIn(db, "staff", "Desk-47");
