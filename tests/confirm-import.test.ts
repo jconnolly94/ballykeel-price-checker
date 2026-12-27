@@ -49,6 +49,32 @@ describe("confirmImport", () => {
     ]);
   });
 
+  it("flags zero prices for review and saves them on confirmation, while skipping missing prices", () => {
+    const csv = [
+      "part_number,description,list_price,stock",
+      "FLT-0310,Oil filter VW 1.6 TDI,0.00,140",
+      "A,Sample,0,1",
+      "EXH-7710,Exhaust clamp 50mm,,0",
+      "WPR-2400,Wiper blade 24 inch,14.20,0",
+    ].join("\n");
+    const before = catalogue();
+    const preview = review(csv);
+
+    expect(preview.zeroPricePartNumbers).toEqual(["FLT-0310", "A"]);
+    expect(preview.issues).toMatchObject([{ partNumber: "EXH-7710" }]);
+    expect(catalogue()).toEqual(before);
+    expect(confirmImport(db, staff, csv, preview.reviewToken)).toEqual({
+      ok: true, added: 2, updated: 1, unchanged: 0, skipped: 1,
+    });
+
+    const saved = db.prepare("SELECT list_price_cents, stock FROM parts WHERE part_number = ?").raw();
+    expect(saved.get("FLT-0310")).toEqual([0, 140]);
+    expect(saved.get("A")).toEqual([0, 1]);
+    expect(saved.get("EXH-7710")).toEqual([650, 15]);
+    expect(saved.get("WPR-2400")).toEqual([1420, 0]);
+    expect(review(csv).zeroPricePartNumbers).toEqual(["FLT-0310", "A"]);
+  });
+
   it("rejects a different file even when the new price is valid", () => {
     const preview = review(sample);
     const before = catalogue();

@@ -12,6 +12,7 @@ export type ImportPreview = {
   newParts: Part[];
   updates: { current: Part; proposed: Part }[];
   unchanged: Part[];
+  zeroPricePartNumbers: string[];
   issues: PartIssue[];
 };
 
@@ -41,8 +42,11 @@ export function previewImport(
   const newParts: Part[] = [];
   const updates: ImportPreview["updates"] = [];
   const unchanged: Part[] = [];
+  const zeroPricePartNumbers: string[] = [];
 
   for (const proposed of parsed.parts) {
+    // A zero price needs a warning but remains eligible for confirmation.
+    if (proposed.listPriceCents === 0) zeroPricePartNumbers.push(proposed.partNumber);
     const current = byNumber.get(proposed.partNumber);
     if (!current) {
       newParts.push(proposed);
@@ -57,5 +61,5 @@ export function previewImport(
     }
   }
 
-  return { ok: true, reviewToken, newParts, updates, unchanged, issues: parsed.issues };
+  return { ok: true, reviewToken, newParts, updates, unchanged, zeroPricePartNumbers, issues: parsed.issues };
 }

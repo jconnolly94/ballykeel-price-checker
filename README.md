@@ -34,8 +34,10 @@ SQLite stores the token hash, account ID and expiry. Each lookup checks the time
 
 - Include the four headings `part_number`, `description`, `list_price` and `stock` in any order. Enclose descriptions containing commas in double quotes.
 - Part numbers are trimmed and converted to uppercase. If a number appears more than once, all its entries are skipped so file order never decides the price.
-- Use non-negative euro amounts with up to two decimal places and whole, non-negative quantities. A blank price is an error. Zero stock is valid.
+- Use non-negative euro amounts with up to two decimal places and whole, non-negative quantities. A blank price skips the part. Zero stock is valid.
 - A missing value or an incorrect number of columns affects only that entry. Missing headings or unreadable quoting block the file because the fields cannot be safely identified.
+
+The preview flags €0.00 list prices for staff to check. Staff can still confirm them, in which case garages see €0.00. This is a provisional business rule. Ask Ballykeel whether zero means a free part, a request to call the counter or a spreadsheet error before changing how these prices are handled.
 
 Only staff can preview or confirm an import. Both operations check the current session and role on the server. If the session ends, sign in and preview the file again.
 
