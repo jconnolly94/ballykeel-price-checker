@@ -57,6 +57,22 @@ describe("garage price lookup", () => {
     }
   });
 
+  it("matches accented descriptions and ranks an exact part number first, ignoring case", () => {
+    db.exec(`
+      INSERT INTO parts VALUES ('A-123', 'Citroën mirror for RÉ-01', 1000, 3);
+      INSERT INTO parts VALUES ('RÉ-01', 'Citroën mirror', 1200, 0);
+    `);
+    expect(searchParts(db, bronze, { q: "ROËN" })).toMatchObject({
+      parts: [{ partNumber: "A-123" }, { partNumber: "RÉ-01" }],
+    });
+    expect(searchParts(db, bronze, { q: "ré-01" })).toStrictEqual({
+      ok: true, hasMore: false, parts: [
+        { partNumber: "RÉ-01", description: "Citroën mirror", priceCents: 1080, inStock: false },
+        { partNumber: "A-123", description: "Citroën mirror for RÉ-01", priceCents: 900, inStock: true },
+      ],
+    });
+  });
+
   it("uses the current level on the next search and rounds the final price once", () => {
     expect(searchParts(db, bronze, { q: "  flt-03 " })).toStrictEqual(oilFilter(896));
     db.exec("UPDATE accounts SET price_level = 'Silver' WHERE id = 2");

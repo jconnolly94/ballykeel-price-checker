@@ -1,5 +1,6 @@
 import type { Database } from "better-sqlite3";
 import type { Part } from "./parse-parts";
+import { partMatch } from "./part-match";
 import type { AccessDenied } from "./permissions";
 import { getSessionAccount, type PriceLevel } from "./sessions";
 
@@ -35,9 +36,8 @@ export function searchParts(
   const matches = db.prepare<{ term: string; limit: number }, Part>(`
     SELECT part_number AS partNumber, description, list_price_cents AS listPriceCents, stock
     FROM parts
-    WHERE instr(lower(part_number), lower(@term)) > 0
-       OR instr(lower(description), lower(@term)) > 0
-    ORDER BY (part_number = upper(@term)) DESC, part_number
+    WHERE ${partMatch}
+    ORDER BY (lowercase(part_number) = lowercase(@term)) DESC, part_number
     LIMIT @limit
   `).all({ term, limit: resultLimit + 1 });
 
