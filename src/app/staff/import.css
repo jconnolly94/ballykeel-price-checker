@@ -78,7 +78,8 @@
 .part-comparison :is(th,td) { padding: 12px 22px; text-align: right; border-top: 1px solid #e1e7eb; }
 .part-comparison thead { background: #f4f7f9; }
 .part-comparison th:first-child { text-align: left; width: 60%; }
-.updates th:first-child { width: 44%; }
+.updates th:first-child { width: 35%; }
+.updates :is(th,td) { padding-inline: 14px; }
 .part-comparison tbody th { font-weight: 400; }
 .part-identity { display: grid; grid-template-columns: minmax(94px, 23%) 1fr; gap: 12px; }
 .part-identity del { display: block; color: var(--muted); }
@@ -86,13 +87,17 @@
 .part-comparison td strong { color: var(--ink); }
 .updates td[data-changed="false"] strong { color: var(--muted); font-weight: 400; }
 .part-comparison td.zero-price strong { color: #753b00; background: #ffedc4; box-shadow: 0 0 0 4px #ffedc4; border-radius: 1px; }
-.price-change { display: block; font-size: .88rem; font-weight: 650; margin-top: 5px; }
-.price-change[data-drop="true"] { color: #a13621; }
+.part-comparison .change-cell { text-align: center; font-size: .9rem; font-weight: 600; }
+.updates thead th:nth-child(4) { text-align: center; }
+.price-drop {
+  display: inline-block; padding: 3px 8px; border-radius: 5px;
+  background: #fce9e4; color: #962e19; font-weight: 750;
+}
 .stock-note { display: block; font-size: .8rem; font-weight: 650; color: #146343; }
 .stock-note.sold-out { color: #a13621; }
 .updates td[data-changed] { position: relative; padding-left: 28px; }
 .updates td[data-changed="true"]::after {
-  content: "→"; position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%);
+  content: "→"; position: absolute; top: 50%; left: 15px; transform: translate(-50%, -50%);
   color: #637989; font-size: 1.15rem;
 }
 .part-comparison tbody tr:hover { background: #f7fafb; }
@@ -114,8 +119,10 @@
 @media (max-width: 1000px) {
   .part-identity { display: flex; flex-direction: column; gap: 1px; }
   .part-comparison :is(th,td) { padding-inline: 14px; }
-  .updates th:first-child { width: 37%; }
-  .updates td[data-changed] { padding-left: 14px; }
+  .updates th:first-child { width: 32%; }
+  .updates :is(th,td) { padding-inline: 7px; }
+  .updates td[data-changed] { padding-left: 19px; }
+  .updates td[data-changed="true"]::after { left: 8px; }
 }
 @media (max-width: 820px) {
   .upload-sheet { grid-template-columns: 1fr; }
@@ -134,6 +141,11 @@
   .part-comparison tbody th:first-child { grid-column: 1 / -1; width: auto; }
   .part-comparison tbody :is(th,td) { text-align: left; padding: 0; border: 0; }
   .part-comparison td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8rem; margin-bottom: 2px; }
+  .updates tbody .change-cell {
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+    padding-block: 6px; border-block: 1px solid #e1e7eb;
+  }
+  .updates tbody .change-cell::before { margin: 0; font-weight: 400; }
   .updates tbody td[data-changed] { text-align: right; padding: 0; }
   .updates td[data-changed="true"]::after { top: 22px; left: -13px; transform: translateX(-50%); line-height: 1.25; }
   .review-actions p, .review-actions .back { width: 100%; }

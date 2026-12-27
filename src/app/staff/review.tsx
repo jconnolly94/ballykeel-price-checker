@@ -77,6 +77,7 @@ function PartTable({ items }: { items: Entry[] }) {
           <th>Part</th>
           {changes && <th>Current price</th>}
           <th>{changes ? "New price" : "List price"}</th>
+          {changes && <th>Change</th>}
           {changes && <th>Current stock</th>}
           <th>{changes ? "New stock" : "Stock"}</th>
         </tr>
@@ -101,12 +102,14 @@ function PartTable({ items }: { items: Entry[] }) {
                 data-changed={old && old.listPriceCents !== part.listPriceCents}
                 className={part.listPriceCents === 0 ? "zero-price" : undefined}>
                 <strong>{money.format(part.listPriceCents / 100)}</strong>
-                {old && (
-                  <span className="price-change" data-drop={part.listPriceCents < old.listPriceCents}>
+              </td>
+              {old && (
+                <td data-label="Price change" className="change-cell">
+                  <span className={part.listPriceCents < old.listPriceCents ? "price-drop" : undefined}>
                     {priceChange(old.listPriceCents, part.listPriceCents)}
                   </span>
-                )}
-              </td>
+                </td>
+              )}
               {old && <td data-label="Current stock">{count(old.stock)}</td>}
               <td data-label={old ? "New stock" : "Stock"} data-changed={old && old.stock !== part.stock}>
                 <strong>{count(part.stock)}</strong>
