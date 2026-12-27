@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { confirmImport } from "../src/server/confirm-import";
 import { openDatabase } from "../src/server/database";
 import { previewImport } from "../src/server/preview-import";
-import { sample, seedCatalogue } from "./catalogue-fixture";
+import { sample, seedCatalogue, seedImportSessions } from "./catalogue-fixture";
 
 let db: ReturnType<typeof openDatabase>;
+let staff: string;
 
 beforeEach(() => {
   db = openDatabase(":memory:");
+  staff = seedImportSessions(db).staff;
   seedCatalogue(db);
 });
 
@@ -16,7 +18,7 @@ afterEach(() => {
 });
 
 function review(csv: string) {
-  const preview = previewImport(db, csv);
+  const preview = previewImport(db, staff, csv);
   if (!preview.ok) throw new Error(preview.error);
   return preview;
 }
@@ -31,7 +33,7 @@ describe("confirmImport", () => {
     const writes = db.prepare("SELECT total_changes()").pluck();
     const before = Number(writes.get());
 
-    expect(confirmImport(db, sample, preview.reviewToken)).toEqual({
+    expect(confirmImport(db, staff, sample, preview.reviewToken)).toEqual({
       ok: true, added: 1, updated: 2, unchanged: 1, skipped: 2,
     });
     expect(Number(writes.get()) - before).toBe(3);
@@ -51,7 +53,7 @@ describe("confirmImport", () => {
     const preview = review(sample);
     const before = catalogue();
     const changed = sample.replace("9.95", "1.95");
-    expect(confirmImport(db, changed, preview.reviewToken)).toMatchObject({
+    expect(confirmImport(db, staff, changed, preview.reviewToken)).toMatchObject({
       ok: false, reason: "review-required",
     });
     expect(catalogue()).toEqual(before);
@@ -62,7 +64,7 @@ describe("confirmImport", () => {
     db.prepare("UPDATE parts SET stock = stock + 1 WHERE part_number = ?").run(number);
     const afterOtherEdit = catalogue();
 
-    const result = confirmImport(db, sample, preview.reviewToken);
+    const result = confirmImport(db, staff, sample, preview.reviewToken);
     expect(result).toMatchObject({
       ok: false, reason: "review-required", error: expect.stringMatching(/review/i),
     });
@@ -85,7 +87,7 @@ describe("confirmImport", () => {
       END;
     `);
 
-    const result = confirmImport(db, sample, preview.reviewToken);
+    const result = confirmImport(db, staff, sample, preview.reviewToken);
     expect(result).toMatchObject({
       ok: false, reason: "save-failed", error: expect.stringMatching(/no changes were saved/i),
     });
@@ -104,7 +106,7 @@ describe("confirmImport", () => {
     ].join("\n");
     const preview = review(csv);
     expect(preview.issues).toMatchObject([{ partNumber: "EXH-7710" }]);
-    expect(confirmImport(db, csv, preview.reviewToken)).toMatchObject({
+    expect(confirmImport(db, staff, csv, preview.reviewToken)).toMatchObject({
       ok: true, added: 2, skipped: 1,
     });
     const saved = db.prepare("SELECT part_number FROM parts WHERE part_number IN ('A','B') ORDER BY part_number");
@@ -113,7 +115,7 @@ describe("confirmImport", () => {
 
   it("requires a review before saving, even for an otherwise valid file", () => {
     const before = catalogue();
-    expect(confirmImport(db, sample, "")).toMatchObject({
+    expect(confirmImport(db, staff, sample, "")).toMatchObject({
       ok: false, reason: "review-required",
     });
     expect(catalogue()).toEqual(before);
@@ -121,12 +123,12 @@ describe("confirmImport", () => {
 
   it("prevents a second submit and reports no work on a fresh unchanged preview", () => {
     const preview = review(sample);
-    expect(confirmImport(db, sample, preview.reviewToken).ok).toBe(true);
+    expect(confirmImport(db, staff, sample, preview.reviewToken).ok).toBe(true);
     const afterSave = catalogue();
-    expect(confirmImport(db, sample, preview.reviewToken)).toMatchObject({
+    expect(confirmImport(db, staff, sample, preview.reviewToken)).toMatchObject({
       ok: false, reason: "review-required",
     });
-    expect(confirmImport(db, sample, review(sample).reviewToken)).toMatchObject({
+    expect(confirmImport(db, staff, sample, review(sample).reviewToken)).toMatchObject({
       ok: false, reason: "nothing-to-save",
     });
     expect(catalogue()).toEqual(afterSave);
@@ -146,7 +148,7 @@ describe("confirmImport", () => {
       END;
     `);
 
-    expect(confirmImport(db, sample, preview.reviewToken)).toMatchObject({
+    expect(confirmImport(db, staff, sample, preview.reviewToken)).toMatchObject({
       ok: false, reason: "save-failed",
     });
     expect(Number(writes.get()) - writesBefore).toBe(2);

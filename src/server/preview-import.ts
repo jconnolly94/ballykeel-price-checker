@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import type { Database } from "better-sqlite3";
+import { requireStaff, type AccessDenied } from "./permissions";
 import { parsePartsCsv, type Part, type PartIssue } from "./parse-parts";
 
 // This local app runs in one process. Restarting it requires a fresh preview.
@@ -14,9 +15,18 @@ export type ImportPreview = {
   issues: PartIssue[];
 };
 
-export function previewImport(db: Database, csv: string): ImportPreview | { ok: false; error: string } {
+export type PreviewError = AccessDenied | { ok: false; reason: "invalid-file"; error: string };
+
+export function previewImport(
+  db: Database,
+  sessionToken: string | undefined,
+  csv: string,
+): ImportPreview | PreviewError {
+  const access = requireStaff(db, sessionToken);
+  if (!access.ok) return access;
+
   const parsed = parsePartsCsv(csv);
-  if (!parsed.ok) return parsed;
+  if (!parsed.ok) return { ...parsed, reason: "invalid-file" };
 
   // One snapshot for both the comparison and the review token, in a stable order.
   const catalogue = db.prepare<[], Part>(`
@@ -24,7 +34,7 @@ export function previewImport(db: Database, csv: string): ImportPreview | { ok: 
     FROM parts ORDER BY part_number
   `).all();
   const reviewToken = createHmac("sha256", reviewKey)
-    .update(JSON.stringify([csv, catalogue]))
+    .update(JSON.stringify([sessionToken, csv, catalogue]))
     .digest("hex");
 
   const byNumber = new Map(catalogue.map((part) => [part.partNumber, part]));

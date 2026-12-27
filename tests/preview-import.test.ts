@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../src/server/database";
 import { previewImport } from "../src/server/preview-import";
-import { sample, seedCatalogue } from "./catalogue-fixture";
+import { sample, seedCatalogue, seedImportSessions } from "./catalogue-fixture";
 
 const header = "part_number,description,list_price,stock";
 let db: ReturnType<typeof openDatabase>;
+let staff: string;
 
 beforeEach(() => {
   db = openDatabase(":memory:");
+  staff = seedImportSessions(db).staff;
 });
 
 afterEach(() => {
@@ -22,7 +24,7 @@ describe("previewImport", () => {
     const before = catalogue.all();
     const writesBefore = writes.get();
 
-    const preview = previewImport(db, sample);
+    const preview = previewImport(db, staff, sample);
 
     expect(preview).toMatchObject({
       ok: true,
@@ -39,7 +41,7 @@ describe("previewImport", () => {
   });
 
   it("shows all valid parts as new on an empty catalogue", () => {
-    const preview = previewImport(db, sample);
+    const preview = previewImport(db, staff, sample);
     if (!preview.ok) throw new Error(preview.error);
     expect(preview.newParts).toHaveLength(4);
     expect(preview.issues).toHaveLength(2);
@@ -55,7 +57,7 @@ describe("previewImport", () => {
       "BAT-0075,Updated battery description,108.00,8",
     ].join("\n");
 
-    expect(previewImport(db, csv)).toMatchObject({
+    expect(previewImport(db, staff, csv)).toMatchObject({
       ok: true,
       updates: [
         { current: { stock: 140 }, proposed: { stock: 0, listPriceCents: 1050 } },
@@ -68,7 +70,7 @@ describe("previewImport", () => {
   it("has nothing to save when all parts are unchanged or invalid", () => {
     seedCatalogue(db);
     const csv = [header, "FLT-0310,Oil filter VW 1.6 TDI,10.50,140", "X,Clamp,,8"].join("\n");
-    expect(previewImport(db, csv)).toMatchObject({
+    expect(previewImport(db, staff, csv)).toMatchObject({
       ok: true, newParts: [], updates: [],
       unchanged: [{ partNumber: "FLT-0310" }], issues: [{ partNumber: "X" }],
     });
@@ -76,6 +78,6 @@ describe("previewImport", () => {
 
   it("returns a file error instead of a partial preview for an unreadable CSV", () => {
     const csv = [header, "A,Filter,9.95,140", 'B,"Unclosed description,5.00,10'].join("\n");
-    expect(previewImport(db, csv)).toEqual({ ok: false, error: expect.any(String) });
+    expect(previewImport(db, staff, csv)).toEqual({ ok: false, reason: "invalid-file", error: expect.any(String) });
   });
 });

@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Database } from "better-sqlite3";
-import { previewImport } from "./preview-import";
+import { previewImport, type PreviewError } from "./preview-import";
 
 type ImportResult =
+  | PreviewError
   | { ok: true; added: number; updated: number; unchanged: number; skipped: number }
   | { ok: false; reason: "review-required" | "nothing-to-save" | "save-failed"; error: string };
 
@@ -12,11 +13,17 @@ function sameReview(expected: string, submitted: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function confirmImport(db: Database, csv: string, reviewToken: string): ImportResult {
+export function confirmImport(
+  db: Database,
+  sessionToken: string | undefined,
+  csv: string,
+  reviewToken: string,
+): ImportResult {
   const save = db.transaction((): ImportResult => {
-    // Rebuild the changes from the CSV. Never apply a list of edits sent by the browser.
-    const preview = previewImport(db, csv);
-    if (!preview.ok || !sameReview(preview.reviewToken, reviewToken)) {
+    // Preview checks staff access again inside the transaction before reading the catalogue.
+    const preview = previewImport(db, sessionToken, csv);
+    if (!preview.ok) return preview;
+    if (!sameReview(preview.reviewToken, reviewToken)) {
       return {
         ok: false,
         reason: "review-required",

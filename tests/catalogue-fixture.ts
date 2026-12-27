@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Database } from "better-sqlite3";
 
@@ -13,4 +14,19 @@ export function seedCatalogue(db: Database) {
       ('EXH-7710', 'Exhaust clamp 50mm', 650, 15),
       ('OLD-0001', 'Part absent from the upload', 900, 2)
   `);
+}
+
+// Seed active sessions directly so the import tests can focus on permissions.
+export function seedImportSessions(db: Database, expiresAt = Date.now() + 60_000) {
+  const staff = "staff-test-session";
+  const garage = "garage-test-session";
+  db.exec(`
+    INSERT INTO accounts (id, username, password_hash, display_name, role, price_level)
+    VALUES (1, 'staff', 'fixture-hash', 'Parts desk', 'staff', NULL),
+           (2, 'garage', 'fixture-hash', 'Garage A', 'garage', 'Bronze')
+  `);
+  const insert = db.prepare("INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)");
+  insert.run(createHash("sha256").update(staff).digest("hex"), 1, expiresAt);
+  insert.run(createHash("sha256").update(garage).digest("hex"), 2, expiresAt);
+  return { staff, garage };
 }
